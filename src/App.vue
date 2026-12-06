@@ -32,22 +32,26 @@
     }
     window.addEventListener('keydown', (event) => {
       const target = event.target as HTMLElement | null;
-      const typing = target && ['INPUT', 'TEXTAREA'].includes(target.tagName);
-      if (typing || target?.isContentEditable) return;
+      if (target?.closest('.monaco-editor')) return;
+      const typing =
+        !!target && (['INPUT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable);
       const meta = event.metaKey || event.ctrlKey;
+      // 属性框里按撤销也要走编辑器历史，不能只撤输入框自己的最后一次按键。
       if (meta && event.key.toLowerCase() === 'z' && !event.shiftKey) {
         event.preventDefault();
         undo();
-      } else if (
+        return;
+      }
+      if (
         meta &&
         (event.key.toLowerCase() === 'y' || (event.shiftKey && event.key.toLowerCase() === 'z'))
       ) {
         event.preventDefault();
         redo();
-      } else if (
-        (event.key === 'Backspace' || event.key === 'Delete') &&
-        currentBlock.value?._vid
-      ) {
+        return;
+      }
+      if (typing) return;
+      if ((event.key === 'Backspace' || event.key === 'Delete') && currentBlock.value?._vid) {
         event.preventDefault();
         removeBlock(currentBlock.value._vid);
       }

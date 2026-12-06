@@ -8,6 +8,12 @@ export function slotChildrenOf(block: VisualEditorBlockData): VisualEditorBlockD
     .filter((children): children is VisualEditorBlockData[] => Array.isArray(children));
 }
 
+/** 在当前页面里按 _vid 找组件。撤销替换整棵树之后，要用它重新绑定选中项。 */
+export function findBlockByVid(blocks: VisualEditorBlockData[] = [], vid?: string) {
+  if (!vid) return undefined;
+  return findBlockPath(blocks, vid).at(-1);
+}
+
 /** 从根到目标节点的路径，包含目标自己。找不到时返回空数组。 */
 export function findBlockPath(
   blocks: VisualEditorBlockData[] = [],

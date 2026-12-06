@@ -34,6 +34,7 @@ import {
   projectStorageKey,
 } from '@/visual-editor/persistence/project-storage';
 import {
+  findBlockByVid,
   regenerateBlockVids,
   removeBlockFromTree,
   selectBlockInTree,
@@ -269,6 +270,7 @@ export const initVisualData = () => {
   };
 
   const replaceProject = (data: VisualEditorModelValue | string) => {
+    const selectedVid = state.currentBlock?._vid;
     const next = ensureProject(typeof data === 'string' ? JSON.parse(data) : data);
     state.jsonData.pages = next.pages;
     state.jsonData.models = next.models;
@@ -277,6 +279,12 @@ export const initVisualData = () => {
       ? route.path
       : Object.keys(state.jsonData.pages)[0];
     setCurrentPage(path || '/');
+    // 树被整份替换后，属性面板要改到新对象上，否则输入会写进已经脱离页面的旧组件。
+    const rebound = findBlockByVid(state.currentPage?.blocks || [], selectedVid);
+    if (rebound) {
+      selectBlockInTree(state.currentPage.blocks, rebound);
+      state.currentBlock = rebound;
+    }
   };
 
   // 使用自定义 JSON 覆盖整个项目，保持同一个响应式对象，撤销和注入都还能拿到它。
@@ -288,28 +296,43 @@ export const initVisualData = () => {
     JSON.stringify(left) === JSON.stringify(right);
   const history = ref(createHistory(cloneDeep(state.jsonData)));
   let historyTimer = 0;
-  const scheduleHistory = () => {
+  let applyingHistory = false;
+  const flushHistory = () => {
+    if (applyingHistory) return;
     window.clearTimeout(historyTimer);
-    historyTimer = window.setTimeout(() => {
-      history.value = commitHistory(history.value, cloneDeep(state.jsonData), sameSnapshot);
-    }, 250);
+    history.value = commitHistory(history.value, cloneDeep(state.jsonData), sameSnapshot);
+  };
+  const scheduleHistory = () => {
+    if (applyingHistory) return;
+    window.clearTimeout(historyTimer);
+    historyTimer = window.setTimeout(flushHistory, 250);
   };
   watch(() => state.jsonData, scheduleHistory, { deep: true });
 
+  const applySnapshot = (snapshot: VisualEditorModelValue) => {
+    applyingHistory = true;
+    replaceProject(cloneDeep(snapshot));
+    // 等这次替换触发的深度监听过去，再允许记录新的历史。
+    queueMicrotask(() => {
+      applyingHistory = false;
+    });
+  };
+
   const undo = () => {
-    window.clearTimeout(historyTimer);
+    // 先记下输入框里还没过防抖的修改，撤销才撤得掉这一次属性编辑。
+    flushHistory();
     const next = undoHistory(history.value);
     if (next === history.value) return false;
     history.value = next;
-    replaceProject(cloneDeep(history.value.present));
+    applySnapshot(history.value.present);
     return true;
   };
   const redo = () => {
-    window.clearTimeout(historyTimer);
+    flushHistory();
     const next = redoHistory(history.value);
     if (next === history.value) return false;
     history.value = next;
-    replaceProject(cloneDeep(history.value.present));
+    applySnapshot(history.value.present);
     return true;
   };
 

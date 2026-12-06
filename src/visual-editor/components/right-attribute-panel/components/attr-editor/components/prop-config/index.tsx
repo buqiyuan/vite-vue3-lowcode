@@ -24,6 +24,7 @@ import { cloneDeep } from 'lodash-es';
 import { Warning } from '@element-plus/icons-vue';
 import { TablePropEditor, CrossSortableOptionsEditor } from '../../components';
 import { useDotProp } from '@/visual-editor/hooks/useDotProp';
+import { findBlockByVid } from '@/visual-editor/runtime/block-tree';
 import { VisualEditorProps, VisualEditorPropsType } from '@/visual-editor/visual-editor.props';
 import { useVisualData } from '@/visual-editor/hooks/useVisualData';
 import { VisualEditorBlockData, VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
@@ -40,14 +41,18 @@ export const PropConfig = defineComponent({
     },
   },
   setup(props) {
-    const { jsonData } = useVisualData();
+    const { jsonData, currentPage } = useVisualData();
     /**
      * @description 模型集合
      */
     const models = computed(() => cloneDeep(jsonData.models));
 
+    // 属性面板拿到的 block 可能是撤销前的旧对象，写入前按 _vid 找回当前页面里的那一个。
+    const resolveBlock = () =>
+      findBlockByVid(currentPage.value?.blocks || [], props.block?._vid) ?? props.block;
+
     const renderPropItem = (propName: string, propConfig: VisualEditorProps) => {
-      const { propObj, prop } = useDotProp(props.block.props, propName);
+      const { propObj, prop } = useDotProp(resolveBlock().props, propName);
 
       propObj[prop] ??= propConfig.defaultValue;
 
