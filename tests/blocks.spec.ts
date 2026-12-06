@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vite-plus/test';
+import { createNewBlock, type VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
+import { removeBlockFromTree, selectBlockInTree } from '@/visual-editor/runtime/block-tree';
+
+const layoutLike = {
+  key: 'layout',
+  moduleName: 'containerComponents',
+  label: '布局',
+  preview: () => null,
+  render: () => () => null,
+  props: {
+    slots: {
+      defaultValue: {
+        slot0: { children: [] as unknown[] },
+        slot1: { children: [] as unknown[] },
+      },
+    },
+    'chart.legend.show': { defaultValue: true },
+  },
+} as unknown as VisualEditorComponent;
+
+describe('组件实例', () => {
+  it('每个布局拿到自己的插槽，深层属性写在嵌套对象上', () => {
+    const first = createNewBlock(layoutLike);
+    const second = createNewBlock(layoutLike);
+    first.props.slots.slot0.children.push({ _vid: 'a' });
+    expect(second.props.slots.slot0.children).toEqual([]);
+    expect(first.props.chart.legend.show).toBe(true);
+    expect(first.props['chart.legend.show']).toBeUndefined();
+  });
+
+  it('可以在嵌套插槽里选中和删除组件', () => {
+    const child = { _vid: 'child', focus: false, focusWithChild: false, props: {} };
+    const parent = {
+      _vid: 'parent',
+      focus: false,
+      focusWithChild: false,
+      props: { slots: { default: { children: [child] } } },
+    };
+    const blocks = [parent] as any;
+    selectBlockInTree(blocks, child as any);
+    expect(child.focus).toBe(true);
+    expect(parent.focusWithChild).toBe(true);
+    expect(removeBlockFromTree(blocks, 'child')).toBe(true);
+    expect(parent.props.slots.default.children).toEqual([]);
+  });
+});

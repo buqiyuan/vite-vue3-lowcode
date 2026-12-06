@@ -80,7 +80,7 @@
   /**
    * @description 模型集合
    */
-  const models = computed(() => cloneDeep(jsonData.models));
+  const models = computed(() => cloneDeep(jsonData.models) as VisualEditorModel[]);
 
   /**
    * @description 是否处于编辑状态
@@ -225,7 +225,6 @@
             } else {
               reject();
               console.log('error submit!!');
-              return false;
             }
           });
         });

@@ -1,0 +1,68 @@
+import type { VisualEditorBlockData } from '@/visual-editor/visual-editor.utils';
+import { generateNanoid } from '@/visual-editor/utils';
+
+export function slotChildrenOf(block: VisualEditorBlockData): VisualEditorBlockData[][] {
+  const slots = block.props?.slots || {};
+  return Object.values(slots)
+    .map((slot) => (slot as { children?: VisualEditorBlockData[] })?.children)
+    .filter((children): children is VisualEditorBlockData[] => Array.isArray(children));
+}
+
+/** 从根到目标节点的路径，包含目标自己。找不到时返回空数组。 */
+export function findBlockPath(
+  blocks: VisualEditorBlockData[] = [],
+  vid: string,
+  path: VisualEditorBlockData[] = [],
+): VisualEditorBlockData[] {
+  for (const block of blocks) {
+    const nextPath = path.concat(block);
+    if (block._vid === vid) return nextPath;
+    for (const children of slotChildrenOf(block)) {
+      const found = findBlockPath(children, vid, nextPath);
+      if (found.length) return found;
+    }
+  }
+  return [];
+}
+
+/**
+ * 选中一个组件，并给祖先打上 focusWithChild。
+ * 画布和大纲共用这一套标记，避免两处选中态不一致。
+ */
+export function selectBlockInTree(blocks: VisualEditorBlockData[], target: VisualEditorBlockData) {
+  const visit = (list: VisualEditorBlockData[]) => {
+    list.forEach((block) => {
+      block.focus = block._vid === target._vid;
+      block.focusWithChild = false;
+      slotChildrenOf(block).forEach(visit);
+    });
+  };
+  visit(blocks);
+  const path = findBlockPath(blocks, target._vid);
+  path.forEach((block) => {
+    block.focusWithChild = block._vid !== target._vid;
+  });
+  target.focus = true;
+  target.focusWithChild = false;
+}
+
+export function removeBlockFromTree(blocks: VisualEditorBlockData[], vid: string) {
+  const index = blocks.findIndex((block) => block._vid === vid);
+  if (index !== -1) {
+    blocks.splice(index, 1);
+    return true;
+  }
+  return blocks.some((block) =>
+    slotChildrenOf(block).some((children) => removeBlockFromTree(children, vid)),
+  );
+}
+
+/** 复制页面或节点时换掉全部 _vid，避免画布上出现两个相同标识。 */
+export function regenerateBlockVids(blocks: VisualEditorBlockData[]) {
+  blocks.forEach((block) => {
+    block._vid = `vid_${generateNanoid()}`;
+    block.focus = false;
+    block.focusWithChild = false;
+    slotChildrenOf(block).forEach(regenerateBlockVids);
+  });
+}

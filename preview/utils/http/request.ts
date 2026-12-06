@@ -6,10 +6,10 @@
  * @Description: axios简单的封装
  * @FilePath: \vite-vue3-lowcode\src\utils\http\request.ts
  */
-import axios, { AxiosRequestConfig } from 'axios';
+import axios, { AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 import qs from 'qs';
 // import store from '@/store'
-import { Toast } from 'vant';
+import { closeToast, showLoadingToast, showToast } from 'vant';
 import { ContentTypeEnum } from './httpEnum';
 import router from '@/router';
 
@@ -31,12 +31,14 @@ interface BaseResponse<T = any> {
 
 // request拦截器 request interceptor
 service.interceptors.request.use(
-  (config: CustomAxiosRequestConfig) => {
+  (config: InternalAxiosRequestConfig) => {
+    const current = config as CustomAxiosRequestConfig;
     // 不传递默认开启loading
-    if (!config.hideLoading) {
+    if (!current.hideLoading) {
       // loading
-      Toast.loading({
+      showLoadingToast({
         forbidClick: true,
+        duration: 0,
       });
     }
     // if (store.getters['user/token'] &&  config.headers) {
@@ -64,7 +66,7 @@ service.interceptors.request.use(
 // respone拦截器
 service.interceptors.response.use(
   (response) => {
-    Toast.clear();
+    closeToast();
     const res = response.data;
     if (res.code && res.code !== 0) {
       // 登录超时,重新登录
@@ -74,7 +76,7 @@ service.interceptors.response.use(
         // })
         router.replace('/error');
       } else {
-        Toast(res.msg || '服务器访问出错了~');
+        showToast(res.msg || '服务器访问出错了~');
       }
       return Promise.reject(res || 'error');
     } else {
@@ -83,7 +85,7 @@ service.interceptors.response.use(
   },
   (error: Error) => {
     if (error.message?.includes('timeout')) {
-      Toast('请求超时!');
+      showToast('请求超时!');
     }
     console.log(`err${error}`); // for debug
     return Promise.reject(error);

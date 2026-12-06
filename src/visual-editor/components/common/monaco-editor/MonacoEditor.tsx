@@ -51,7 +51,7 @@ export default defineComponent({
     const formatCode = () => {
       window.requestIdleCallback(
         () => {
-          editorRef.value!.getAction('editor.action.formatDocument').run();
+          editorRef.value?.getAction('editor.action.formatDocument')?.run();
         },
         { timeout: 800 },
       );

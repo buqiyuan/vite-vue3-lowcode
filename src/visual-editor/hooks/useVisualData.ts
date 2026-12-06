@@ -5,8 +5,9 @@
  * @description：useVisualData
  * @update: 2021/5/6 11:59
  */
-import { reactive, inject, readonly, computed, watch } from 'vue';
+import { reactive, inject, readonly, computed, watch, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { cloneDeep } from 'lodash-es';
 import type { InjectionKey } from 'vue';
 import type {
   VisualEditorModelValue,
@@ -18,6 +19,25 @@ import type {
 
 import { visualConfig } from '@/visual.config';
 import { CacheEnum } from '@/enums';
+import {
+  canRedo,
+  canUndo,
+  commitHistory,
+  createHistory,
+  redoHistory,
+  undoHistory,
+} from '@/visual-editor/history/snapshot-history';
+import {
+  readLocalProject,
+  readStoredUpdatedAt,
+  saveProject,
+  projectStorageKey,
+} from '@/visual-editor/persistence/project-storage';
+import {
+  regenerateBlockVids,
+  removeBlockFromTree,
+  selectBlockInTree,
+} from '@/visual-editor/runtime/block-tree';
 
 // 保存到本地JSON数据的key
 export const localKey = CacheEnum.PAGE_DATA_KEY;
@@ -61,14 +81,33 @@ const defaultValue: VisualEditorModelValue = {
       name: '对话框',
       handlers: [],
     },
+    preset: {
+      name: '预置函数',
+      handlers: [
+        { key: 'toast', name: '轻提示' },
+        { key: 'navigate', name: '跳转页面' },
+        { key: 'script', name: '自定义脚本' },
+      ],
+    },
   },
 };
 
+/** 旧项目没有预置函数，读出来后补上，事件面板才能选到。 */
+const ensureProject = (data: VisualEditorModelValue) => {
+  data.pages ||= { '/': createNewPage({ title: '首页' }) };
+  data.models ||= [];
+  data.actions ||= cloneDeep(defaultValue.actions);
+  data.actions.fetch ||= { name: '接口请求', apis: [] };
+  data.actions.dialog ||= { name: '对话框', handlers: [] };
+  data.actions.preset ||= cloneDeep(defaultValue.actions.preset);
+  return data;
+};
+
 export const initVisualData = () => {
-  const localData = JSON.parse(sessionStorage.getItem(localKey) as string);
-  const jsonData: VisualEditorModelValue = Object.keys(localData?.pages || {}).length
-    ? localData
-    : defaultValue;
+  const localData = readLocalProject();
+  const jsonData: VisualEditorModelValue = ensureProject(
+    localData && Object.keys(localData.pages || {}).length ? localData : cloneDeep(defaultValue),
+  );
 
   const route = useRoute();
   const router = useRouter();
@@ -89,7 +128,7 @@ export const initVisualData = () => {
   const isExistPath = paths.some((path) => route.path == path);
   // 当前页面是否存在
   if (!isExistPath) {
-    router.replace(paths[0] || '/');
+    void router.replace(paths[0] || '/');
     state.currentPage = jsonData.pages[paths[0]] ?? defaultValue.pages['/'];
   }
 
@@ -106,20 +145,24 @@ export const initVisualData = () => {
     },
   );
 
-  // 更新page
+  // 更新page。page 可以是整份项目 JSON，也可以是单个页面。
   const updatePage = ({ newPath = '', oldPath, page }) => {
-    // console.log(state.jsonData.pages[oldPath], page.pages['/']);
+    const pages = state.jsonData.pages;
     if (newPath && newPath != oldPath) {
-      page.path = newPath;
-      // 如果传了新的路径，则认为是修改页面路由
-      state.jsonData.pages[getPrefixPath(newPath)] = {
-        ...state.jsonData.pages[oldPath],
-        ...page.pages[newPath],
+      const nextPath = getPrefixPath(newPath);
+      const source = pages[oldPath];
+      if (!source) return;
+      pages[nextPath] = {
+        ...source,
+        ...(page?.pages?.[nextPath] || page),
+        path: nextPath,
+        title: page?.title || page?.pages?.[nextPath]?.title || source.title,
       };
-      deletePage(oldPath, getPrefixPath(newPath));
-    } else {
-      Object.assign(state.jsonData.pages[oldPath], page.pages[oldPath]);
+      deletePage(oldPath, nextPath);
+      return;
     }
+    const nextPage = page?.pages?.[oldPath] ?? page;
+    if (nextPage && pages[oldPath]) Object.assign(pages[oldPath], nextPage);
   };
   // 添加page
   const incrementPage = (path = '', page: VisualEditorPage) => {
@@ -137,9 +180,9 @@ export const initVisualData = () => {
     state.currentPage = jsonData.pages[path];
     if (!state.currentPage) {
       state.currentPage = jsonData.pages['/'];
-      router.replace('/');
+      void router.replace('/');
     }
-    const currentFocusBlock = state.currentPage.blocks.find((item) => item.focus);
+    const currentFocusBlock = state.currentPage.blocks?.find((item) => item.focus);
     setCurrentBlock(currentFocusBlock ?? ({} as VisualEditorBlockData));
   };
 
@@ -183,7 +226,7 @@ export const initVisualData = () => {
     } else {
       apis.forEach((apiItem) => {
         const target = fetch.apis.find((item) => item.key == apiItem.key);
-        target && Object.assign(target, api);
+        if (target) Object.assign(target, apiItem);
       });
     }
   };
@@ -225,14 +268,94 @@ export const initVisualData = () => {
     }
   };
 
-  // 使用自定义JSON覆盖整个项目
-  const overrideProject = (jsonData) => {
-    state.jsonData = typeof jsonData === 'string' ? JSON.parse(jsonData) : jsonData;
+  const replaceProject = (data: VisualEditorModelValue | string) => {
+    const next = ensureProject(typeof data === 'string' ? JSON.parse(data) : data);
+    state.jsonData.pages = next.pages;
+    state.jsonData.models = next.models;
+    state.jsonData.actions = next.actions;
+    const path = state.jsonData.pages[route.path]
+      ? route.path
+      : Object.keys(state.jsonData.pages)[0];
+    setCurrentPage(path || '/');
   };
 
-  const saveChanges = () => {
-    sessionStorage.setItem(localKey, JSON.stringify(state.jsonData));
+  // 使用自定义 JSON 覆盖整个项目，保持同一个响应式对象，撤销和注入都还能拿到它。
+  const overrideProject = (data: VisualEditorModelValue | string) => {
+    replaceProject(data);
   };
+
+  const sameSnapshot = (left: VisualEditorModelValue, right: VisualEditorModelValue) =>
+    JSON.stringify(left) === JSON.stringify(right);
+  const history = ref(createHistory(cloneDeep(state.jsonData)));
+  let historyTimer = 0;
+  const scheduleHistory = () => {
+    window.clearTimeout(historyTimer);
+    historyTimer = window.setTimeout(() => {
+      history.value = commitHistory(history.value, cloneDeep(state.jsonData), sameSnapshot);
+    }, 250);
+  };
+  watch(() => state.jsonData, scheduleHistory, { deep: true });
+
+  const undo = () => {
+    window.clearTimeout(historyTimer);
+    const next = undoHistory(history.value);
+    if (next === history.value) return false;
+    history.value = next;
+    replaceProject(cloneDeep(history.value.present));
+    return true;
+  };
+  const redo = () => {
+    window.clearTimeout(historyTimer);
+    const next = redoHistory(history.value);
+    if (next === history.value) return false;
+    history.value = next;
+    replaceProject(cloneDeep(history.value.present));
+    return true;
+  };
+
+  const selectBlock = (block: VisualEditorBlockData) => {
+    if (!state.currentPage) return;
+    selectBlockInTree(state.currentPage.blocks, block);
+    state.currentBlock = block;
+  };
+
+  const removeBlock = (vid: string) => {
+    if (!state.currentPage) return;
+    removeBlockFromTree(state.currentPage.blocks, vid);
+    if (state.currentBlock?._vid === vid) state.currentBlock = {} as VisualEditorBlockData;
+  };
+
+  const duplicatePage = (sourcePath = state.currentPage?.path) => {
+    const source = state.jsonData.pages[sourcePath];
+    if (!source) return '';
+    const copy = cloneDeep(source);
+    const base = source.path === '/' ? '/copy' : `${source.path}-copy`;
+    let path = base;
+    let index = 2;
+    while (state.jsonData.pages[path]) path = `${base}-${index++}`;
+    copy.path = path;
+    copy.title = `${source.title} 副本`;
+    copy.isDefault = false;
+    regenerateBlockVids(copy.blocks || []);
+    state.jsonData.pages[path] = copy;
+    return path;
+  };
+
+  const clearCurrentPage = () => {
+    if (!state.currentPage) return;
+    state.currentPage.blocks = [];
+    state.currentBlock = {} as VisualEditorBlockData;
+  };
+
+  const insertBlocks = (blocks: VisualEditorBlockData[]) => {
+    if (!state.currentPage) return;
+    state.currentPage.blocks.push(...blocks);
+    if (blocks[0]) selectBlock(blocks[0]);
+  };
+
+  const saveChanges = () => saveProject(cloneDeep(state.jsonData));
+
+  const localUpdatedAt = () => readStoredUpdatedAt(localStorage.getItem(projectStorageKey));
 
   return {
     visualConfig,
@@ -253,6 +376,16 @@ export const initVisualData = () => {
     deletePage,
     updatePageBlock,
     saveChanges,
+    undo,
+    redo,
+    canUndo: computed(() => canUndo(history.value)),
+    canRedo: computed(() => canRedo(history.value)),
+    selectBlock,
+    removeBlock,
+    duplicatePage,
+    clearCurrentPage,
+    insertBlocks,
+    localUpdatedAt,
   };
 };
 

@@ -120,7 +120,9 @@
             if (valid) {
               const { title, path } = form.value;
               if ([title.trim(), path.trim()].includes('')) {
-                return ElMessage.error('标题或路径不能为空！');
+                ElMessage.error('标题或路径不能为空！');
+                reject();
+                return;
               }
               if (operatePageData.value) {
                 updatePage({
@@ -137,7 +139,6 @@
             } else {
               console.log('error submit!!');
               reject();
-              return false;
             }
           });
         });

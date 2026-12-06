@@ -9,7 +9,7 @@
     <!--    中间操作页面部分 start-->
     <el-col class="flex items-center" :span="12">
       <template v-for="(toolItem, toolIndex) in tools" :key="toolIndex">
-        <div :class="[`w-1/${tools.length}`]" class="w-1/9">
+        <div class="tool-wrap">
           <div
             class="tool-item flex flex-col items-center cursor-pointer"
             @click="toolItem.onClick"
@@ -71,7 +71,7 @@
   import { VideoPlay } from '@element-plus/icons-vue';
   import Preview from './preview.vue';
   import { useTools } from './useTools';
-  import { useVisualData, localKey } from '@/visual-editor/hooks/useVisualData';
+  import { useVisualData } from '@/visual-editor/hooks/useVisualData';
   import { BASE_URL } from '@/visual-editor/utils';
 
   defineOptions({
@@ -82,11 +82,10 @@
 
   const tools = useTools();
 
-  const { jsonData } = useVisualData();
+  const { saveChanges } = useVisualData();
 
-  const runPreview = () => {
-    sessionStorage.setItem(localKey, JSON.stringify(jsonData));
-    localStorage.setItem(localKey, JSON.stringify(jsonData));
+  const runPreview = async () => {
+    await saveChanges();
     isShowH5Preview.value = true;
   };
 </script>
@@ -101,6 +100,11 @@
       background-image: url('@/assets/logo.png');
       background-repeat: no-repeat;
       background-size: contain;
+    }
+
+    .tool-wrap {
+      flex: 1;
+      min-width: 0;
     }
 
     .tool-item {

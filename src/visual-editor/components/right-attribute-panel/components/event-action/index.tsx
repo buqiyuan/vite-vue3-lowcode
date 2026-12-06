@@ -217,6 +217,19 @@ export const EventAction = defineComponent({
                   ),
                 }}
               >
+                {handleItem.link?.at(-1) === 'script' && (
+                  <ElFormItem label="脚本">
+                    <ElInput
+                      type="textarea"
+                      rows={6}
+                      modelValue={handleItem.data?.script || ''}
+                      onUpdate:modelValue={(value) => {
+                        handleItem.data = { ...handleItem.data, script: value };
+                      }}
+                      placeholder={'可使用 toast()、navigate("/path")、models、pagePath'}
+                    />
+                  </ElFormItem>
+                )}
                 <ElFormItem
                   label="触发的动作"
                   prop={`handle.${index}.link`}
@@ -251,7 +264,6 @@ export const EventAction = defineComponent({
               } else {
                 reject();
                 console.log('error submit!!');
-                return false;
               }
             });
           });

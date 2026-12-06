@@ -9,8 +9,12 @@
       name: !isDrag ? 'flip-list' : null,
     }"
     :group="group"
+    :clone="clone"
+    :sort="sort"
+    :force-fallback="forceFallback"
     v-bind="{ ...dragOptions, ...$attrs }"
     :item-key="itemKey"
+    @change="onChange"
     @start="isDrag = true"
     @end="isDrag = false"
   >
@@ -39,7 +43,7 @@
   });
 
   const props = defineProps({
-    moduleValue: {
+    modelValue: {
       type: Array,
       default: () => [],
     },
@@ -55,11 +59,21 @@
       type: Object,
       default: () => ({ name: 'components' }),
     },
+    clone: Function,
+    sort: {
+      type: Boolean,
+      default: undefined,
+    },
+    forceFallback: {
+      type: Boolean,
+      default: undefined,
+    },
     fallbackClass: String,
+    onChange: Function,
   });
-  const emit = defineEmits(['update:moduleValue', 'update:drag']);
+  const emit = defineEmits(['update:modelValue', 'update:drag', 'change']);
 
-  const list = useVModel(props, 'moduleValue', emit);
+  const list = useVModel(props, 'modelValue', emit);
   const isDrag = useVModel(props, 'drag', emit);
 
   const dragOptions = computed(() => ({

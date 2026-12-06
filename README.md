@@ -1,25 +1,37 @@
-# 基于 Vite2.x + Vue3.x + TypeScript H5 低代码平台
+# 基于 Vite+、Vue 3 与 TypeScript 的 H5 低代码平台
 
 [![license](https://img.shields.io/github/license/buqiyuan/vite-vue3-lowcode.svg)](LICENSE)
 
 **中文** | [English](./README.EN.md)
 
-### 目前还只是一个简单的模板，后面可能会引入较为完善的机制系统，感兴趣的小伙伴可以根据自己的需要去调整, 通过这个项目或许你可以接触到 vue3 很多有趣的新特性和玩法。
+编辑器可以拖拽生成 H5 页面，配置属性、事件和数据源，再在预览页里跑起来。本地开发需要 Node.js 22.18 及以上，包管理器是 pnpm。
 
-` PS: 此项目为个人半年以前做的实验性小玩具，使用的都是最新的技术栈，后面由于个人时间问题，没有持续维护和完善，暂时计划于2022年下半年开始对项目进行整体的重构和重新设计，实现一个基本可用的简易低代码平台。感谢关注~`
+## 已经可用
 
-## 计划实现：
+- 撤销 / 重做（工具栏和 Ctrl/Cmd+Z、Ctrl/Cmd+Shift+Z），以及 Delete 删除当前组件
+- 复制当前页面、清空当前页面
+- 导入 / 导出项目 JSON，并按当前页面生成 Vue 单文件组件
+- 左侧大纲树，点击即可选中画布上的组件
+- 业务组件里的登录表单、公告列表、图文卡片
+- Swagger 2.0 与 OpenAPI 3 导入模型和接口
+- 预览里执行接口请求、轻提示、页面跳转和自定义脚本
+- 项目保存在 IndexedDB，生产环境会注册 Service Worker 缓存静态资源
+- 开发时的真机预览：二维码指向当前开发服务器上的预览页
 
-- 操作历史快照
-- 支持生成 vue 模板组件
-- 生成组件大纲树
-- 提供常见的表单和列表模板
-- v-for 绑定数据源
-- 在 sandbox 中执行自定义逻辑
-- 基于 monaco-editor 自定义代码补全规则
-- 基于 vue3 createRenderer 自定义渲染器
-- 使用 Schema 描述数据结构（因为 schema 可以生成校验函数）
-- (⊙o⊙)…想到再做了~
+## 还没做，也不准备在这次里假装做完
+
+- 基于 `createRenderer` 的自定义渲染器。这会换掉现在的 Vant 渲染路径，需要单独设计。
+- 列表组件的 `v-for` 作用域。现在的模型绑定只服务表单字段，重复渲染需要新的列表容器。
+- 表单文案的国际化，以及上传组件。可以在现有组件注册方式上继续加。
+
+## 技术栈
+
+- 语言：TypeScript 6.0。先不升到 TypeScript 7，因为 `vue-tsc` 仍依赖 TypeScript 6 的编译器 API。
+- 工具链：[Vite+](https://viteplus.dev/guide/) 1.9（`vp dev` / `vp build` / `vp check` / `vp lint` / `vp test`）。Vite 本体由 `vite-plus` 提供。
+- 框架：Vue 3.5、Vue Router 5、Pinia 4
+- UI：Element Plus、Vant 4
+- 样式工具：UnoCSS（原来的 WindiCSS）
+- 拖拽：`vuedraggable@4.1.0`。npm 上的 `latest` 标签是 Vue 2 版本，Vue 3 仍使用 4.1.0。
 
 ### 模型驱动的视图
 
@@ -51,44 +63,24 @@ pnpm install
 
 ```
 
-- run
-
 ```bash
-pnpm serve
-```
-
-- build
-
-```bash
+pnpm dev
 pnpm build
+pnpm check
+pnpm test
 ```
 
-## 技术栈
-
-- 编程语言：[TypeScript 4.x](https://www.typescriptlang.org/zh/) + [JavaScript](https://www.javascript.com/)
-- 构建工具：[Vite 2.x](https://cn.vitejs.dev/)
-- 前端框架：[Vue 3.x](https://v3.cn.vuejs.org/)
-- 路由工具：[Vue Router 4.x](https://next.router.vuejs.org/zh/index.html)
-- 状态管理：[Vuex 4.x](https://next.vuex.vuejs.org/)
-- PC 端 UI 框架：[Element Plus](https://element-plus.org/#/zh-CN)
-- H5 端 UI 框架：[vant](https://vant-contrib.gitee.io/vant/v3/#/zh-CN/)
-- CSS 预编译：[Stylus](https://stylus-lang.com/) / [Sass](https://sass.bootcss.com/documentation) / [Less](http://lesscss.cn/)
-- HTTP 工具：[Axios](https://axios-http.com/)
-- Git Hook 工具：[husky](https://typicode.github.io/husky/#/) + [lint-staged](https://github.com/okonet/lint-staged)
-- 代码规范：[EditorConfig](http://editorconfig.org) + [Prettier](https://prettier.io/) + [ESLint](https://eslint.org/) + [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript#translation)
-- 提交规范：[Commitizen](http://commitizen.github.io/cz-cli/) + [Commitlint](https://commitlint.js.org/#/)
-- 单元测试：[vue-test-utils](https://next.vue-test-utils.vuejs.org/) + [jest](https://jestjs.io/) + [vue-jest](https://github.com/vuejs/vue-jest) + [ts-jest](https://kulshekhar.github.io/ts-jest/)
-- 自动部署：[GitHub Actions](https://docs.github.com/cn/actions/learn-github-actions)
+`pnpm dev` 会启动 Vite+ 开发服务器，默认端口 `10086`。
 
 ### 功能清单
 
 - [x] 动态添加页面
 - [x] 拖拽式生成组件
-- [ ] service worker + indexeddb 实现无服务端的前端交互
-- [ ] 数据源管理(支持导入 swagger JSON 生成数据模型及接口)
-- [ ] 提供预置函数
-- [ ] 更多组件的封装
-- [ ] 其他...
+- [x] IndexedDB 持久化，生产构建注册 Service Worker
+- [x] 数据源管理：导入 Swagger 2.0 / OpenAPI 3
+- [x] 预置函数：轻提示、跳转页面、自定义脚本
+- [ ] 更多业务组件，按现有 `packages` 目录继续加
+- [ ] 列表 `v-for` 与自定义渲染器，见上文说明
 
 ### 简易说明
 

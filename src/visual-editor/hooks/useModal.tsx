@@ -11,8 +11,8 @@ import {
   createApp,
   PropType,
   getCurrentInstance,
-  ComponentInternalInstance,
   isVNode,
+  VNode,
 } from 'vue';
 import { ElButton, ElDialog } from 'element-plus';
 import { isFunction } from '@/visual-editor/utils/is';
@@ -20,8 +20,9 @@ import { isFunction } from '@/visual-editor/utils/is';
 interface ModalOptions {
   title?: string;
   footer?: null | (() => JSX.Element);
-  content: ComponentInternalInstance | (() => JSX.Element);
-  onConfirm?: () => void;
+  /** 弹层主体。只接受渲染函数或 VNode，避免和组件实例类型缠在一起。 */
+  content: VNode | (() => JSX.Element);
+  onConfirm?: () => void | Promise<unknown>;
   onCancel?: () => void;
   props?: {
     [propName: string]: any;
@@ -38,7 +39,7 @@ const Modal = defineComponent({
   setup(props) {
     const instance = getCurrentInstance()!;
 
-    const state = reactive({
+    const state = reactive<{ options: ModalOptions; visible: boolean }>({
       options: props.options,
       visible: true,
     });

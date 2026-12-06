@@ -71,7 +71,7 @@
     name: 'SimulatorEditor',
   });
 
-  const { currentPage, setCurrentBlock } = useVisualData();
+  const { currentPage, selectBlock, removeBlock } = useVisualData();
 
   const { globalProperties } = useGlobalProperties();
 
@@ -96,79 +96,17 @@
     styleSheets.insertRule(bodyStyleStr);
   });
 
-  //递归实现
-  //@leafId  为你要查找的id，
-  //@nodes   为原始Json数据
-  //@path    供递归使用，不要赋值
-  const findPathByLeafId = (
-    leafId,
-    nodes: VisualEditorBlockData[] = [],
-    path: VisualEditorBlockData[] = [],
-  ) => {
-    for (let i = 0; i < nodes.length; i++) {
-      const tmpPath = path.concat();
-      tmpPath.push(nodes[i]);
-      if (leafId == nodes[i]._vid) {
-        return tmpPath;
-      }
-      const slots = nodes[i].props?.slots || {};
-      const keys = Object.keys(slots);
-      for (let j = 0; j < keys.length; j++) {
-        const children = slots[keys[j]]?.children;
-        if (children) {
-          const findResult = findPathByLeafId(leafId, children, tmpPath);
-          if (findResult) {
-            return findResult;
-          }
-        }
-      }
-    }
-  };
-
-  // 给当前点击的组件设置聚焦
-  const handleSlotsFocus = (block: VisualEditorBlockData, _vid: string) => {
-    const slots = block.props?.slots || {};
-    if (Object.keys(slots).length > 0) {
-      Object.keys(slots).forEach((key) => {
-        slots[key]?.children?.forEach((item) => {
-          item.focusWithChild = false;
-          item.focus = item._vid == _vid;
-          if (item.focus) {
-            const arr = findPathByLeafId(_vid, currentPage.value.blocks);
-            arr.forEach((n) => (n.focusWithChild = true));
-          }
-          if (Object.keys(item.props?.slots || {}).length) {
-            handleSlotsFocus(item, _vid);
-          }
-        });
-      });
-    }
-  };
-
   // 选择要操作的组件
   const selectComp = (element: VisualEditorBlockData) => {
-    setCurrentBlock(element);
-    currentPage.value.blocks.forEach((block) => {
-      block.focus = element._vid == block._vid;
-      block.focusWithChild = false;
-      handleSlotsFocus(block, element._vid);
-      element.focusWithChild = false;
-    });
+    selectBlock(element);
   };
 
   /**
    * 删除组件
    */
-  const deleteComp = (block: VisualEditorBlockData, parentBlocks = currentPage.value.blocks) => {
-    console.log(block, 'block');
-    const index = parentBlocks.findIndex((item) => item._vid == block._vid);
-    if (index != -1) {
-      delete globalProperties.$$refs[parentBlocks[index]._vid];
-      const delTarget = parentBlocks.splice(index, 1)[0];
-      if (delTarget.focus) {
-        setCurrentBlock({} as VisualEditorBlockData);
-      }
-    }
+  const deleteComp = (block: VisualEditorBlockData, _parentBlocks = currentPage.value.blocks) => {
+    delete globalProperties.$$refs[block._vid];
+    removeBlock(block._vid);
   };
 
   const onContextmenuBlock = (

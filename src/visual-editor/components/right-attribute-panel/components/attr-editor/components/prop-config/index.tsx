@@ -19,7 +19,6 @@ import {
   ElFormItem,
   ElTooltip,
   ElIcon,
-  ExpandTrigger,
 } from 'element-plus';
 import { cloneDeep } from 'lodash-es';
 import { Warning } from '@element-plus/icons-vue';
@@ -76,7 +75,14 @@ export const PropConfig = defineComponent({
           />
         ),
         [VisualEditorPropsType.select]: () => (
-          <ElSelect v-model={propObj[prop]} valueKey={'value'} multiple={propConfig.multiple}>
+          <ElSelect
+            modelValue={propObj[prop]}
+            onUpdate:modelValue={(val) => {
+              propObj[prop] = val && typeof val === 'object' ? cloneDeep(val) : val;
+            }}
+            valueKey={'value'}
+            multiple={propConfig.multiple}
+          >
             {propConfig.options?.map((opt) => (
               <ElOption label={opt.label} style={{ fontFamily: opt.value }} value={opt.value} />
             ))}
@@ -93,7 +99,7 @@ export const PropConfig = defineComponent({
               children: 'entitys',
               label: 'name',
               value: 'key',
-              expandTrigger: ExpandTrigger.HOVER,
+              expandTrigger: 'hover',
             }}
             placeholder="请选择绑定的请求数据"
             v-model={propObj[prop]}

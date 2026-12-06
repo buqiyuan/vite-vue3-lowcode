@@ -1,8 +1,17 @@
-import { DefineComponent } from 'vue';
+import type { Component } from 'vue';
 
-const modules = import.meta.globEager('./*/index.(tsx|vue)');
+type AsideComponent = Component & {
+  name?: string;
+  label?: string;
+  order?: number;
+  icon?: Component;
+};
 
-const components: Record<string, DefineComponent> = {};
+const modules = import.meta.glob<{ default: AsideComponent }>('./*/index.(tsx|vue)', {
+  eager: true,
+});
+
+const components: Record<string, AsideComponent> = {};
 
 console.log(modules, '起航');
 

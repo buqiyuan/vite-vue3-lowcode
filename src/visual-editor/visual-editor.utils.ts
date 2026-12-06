@@ -1,4 +1,5 @@
 import { inject, provide } from 'vue';
+import { cloneDeep } from 'lodash-es';
 import type { VisualEditorProps } from './visual-editor.props';
 import type { CSSProperties } from 'vue';
 import type { RequestEnum, ContentTypeEnum } from '@/enums/httpEnum';
@@ -53,6 +54,8 @@ export type ActionHandle = {
   data?: {
     bind?: string;
     recv?: string;
+    /** 预置函数「自定义脚本」的源码 */
+    script?: string;
   };
 };
 /**
@@ -156,7 +159,11 @@ export type VisualEditorActions = {
   };
   dialog: {
     name: '对话框';
-    handlers: [];
+    handlers: { key: string; name: string }[];
+  };
+  preset: {
+    name: '预置函数';
+    handlers: { key: string; name: string }[];
   };
 };
 /**
@@ -248,8 +255,9 @@ export function createNewBlock(component: VisualEditorComponent): VisualEditorBl
     hasResize: false,
     props: Object.entries(component.props || {}).reduce((prev, [propName, propSchema]) => {
       const { propObj, prop } = useDotProp(prev, propName);
-      if (propSchema?.defaultValue) {
-        propObj[prop] = prev[propName] = propSchema?.defaultValue;
+      // false / 0 / '' 也是合法默认值；对象必须按实例拷贝，否则多个布局会共享同一份 slots。
+      if (propSchema && Object.prototype.hasOwnProperty.call(propSchema, 'defaultValue')) {
+        propObj[prop] = cloneDeep(propSchema.defaultValue);
       }
       return prev;
     }, {}),

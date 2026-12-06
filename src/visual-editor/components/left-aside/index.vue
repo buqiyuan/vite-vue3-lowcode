@@ -38,7 +38,7 @@
       const { label, icon, order } = component;
       return { label, icon, name, order, comp: component };
     })
-    .sort((a, b) => a.order - b.order);
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
   const activeName = ref(tabs[0].name);
 </script>
@@ -56,7 +56,10 @@
         padding: 20px 16px;
 
         .tab-item {
-          @apply flex flex-col items-center justify-center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
 
           [class^='el-icon-'] {
             font-size: 20px;

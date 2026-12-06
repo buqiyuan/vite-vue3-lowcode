@@ -7,7 +7,7 @@
  * @FilePath: \vite-vue3-lowcode\src\packages\container-component\form\index.tsx
  */
 import { renderSlot, useSlots } from 'vue';
-import { Form, Field, Button } from 'vant';
+import { Form, Field, Button, showToast } from 'vant';
 import { compProps } from './compProps';
 import type { VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
 import { useGlobalProperties } from '@/hooks/useGlobalProperties';
@@ -32,6 +32,7 @@ export default {
     const { registerRef } = useGlobalProperties();
 
     const onSubmit = (values) => {
+      showToast(`已收集 ${Object.keys(values || {}).length} 个字段`);
       console.log('onSubmit:', values);
     };
 

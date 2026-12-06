@@ -15,11 +15,16 @@ export default {
   render: ({ props, block, styles }) => {
     const { registerRef } = useGlobalProperties();
 
-    return () => (
-      <div style={styles}>
-        <Button ref={(el) => registerRef(el, block._vid)} {...props}></Button>
-      </div>
-    );
+    return () => {
+      const { text, ...rest } = props;
+      return (
+        <div style={styles}>
+          <Button ref={(el) => registerRef(el, block._vid)} {...rest}>
+            {text}
+          </Button>
+        </div>
+      );
+    };
   },
   resize: {
     height: true,

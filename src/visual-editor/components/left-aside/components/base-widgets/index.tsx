@@ -6,13 +6,16 @@
  * @Description: 基础组件
  * @FilePath: \vite-vue3-lowcode\src\visual-editor\components\left-aside\components\base-widgets\index.tsx
  */
-import { defineComponent, ref } from 'vue';
+import { defineComponent, ref, type DefineComponent } from 'vue';
 import { cloneDeep } from 'lodash-es';
 import { Edit } from '@element-plus/icons-vue';
 import styles from './index.module.scss';
 import { visualConfig } from '@/visual.config';
 import { createNewBlock } from '@/visual-editor/visual-editor.utils';
 import DraggableTransitionGroup from '@/visual-editor/components/simulator-editor/draggable-transition-group.vue';
+
+// tsrs 读不到 Vue SFC 的 props，这里按组件实际接收的属性收窄。
+const PaletteList = DraggableTransitionGroup as unknown as DefineComponent<Record<string, any>>;
 
 export default defineComponent({
   name: 'BaseWidgets',
@@ -34,7 +37,7 @@ export default defineComponent({
 
     return () => (
       <>
-        <DraggableTransitionGroup
+        <PaletteList
           class={styles.listGroup}
           v-model={baseWidgets.value}
           group={{ name: 'components', pull: 'clone', put: false }}
@@ -49,7 +52,7 @@ export default defineComponent({
               </div>
             ),
           }}
-        </DraggableTransitionGroup>
+        </PaletteList>
       </>
     );
   },
