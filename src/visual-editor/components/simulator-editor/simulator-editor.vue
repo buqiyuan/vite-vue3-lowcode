@@ -2,6 +2,9 @@
   <div class="simulator-container">
     <div class="simulator-editor">
       <div class="simulator-editor-content">
+        <p v-if="!currentPage.blocks?.length" class="canvas-empty">
+          从左侧拖入组件，或点顶部「模板」放入登录表单
+        </p>
         <DraggableTransitionGroup
           v-model:drag="drag"
           v-model="currentPage.blocks"
@@ -209,9 +212,24 @@
     }
 
     &-content {
+      position: relative;
       min-height: 100%;
       transform: translate(0);
       box-shadow: 0 8px 12px #ebedf0;
+    }
+
+    .canvas-empty {
+      position: absolute;
+      top: 72px;
+      right: 16px;
+      left: 16px;
+      z-index: 1;
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #4b5563;
+      text-align: center;
+      pointer-events: none;
     }
   }
 

@@ -12,7 +12,8 @@
         <div class="tool-wrap">
           <div
             class="tool-item flex flex-col items-center cursor-pointer"
-            @click="toolItem.onClick"
+            :class="{ 'is-disabled': toolItem.disabled, 'is-danger': toolItem.danger }"
+            @click="toolItem.disabled ? undefined : toolItem.onClick()"
           >
             <el-icon>
               <component :is="toolItem.icon" />
@@ -111,6 +112,15 @@
       .title {
         margin-top: 4px;
         font-size: 12px;
+      }
+
+      &.is-disabled {
+        cursor: not-allowed;
+        opacity: 0.35;
+      }
+
+      &.is-danger {
+        color: #f56c6c;
       }
     }
 

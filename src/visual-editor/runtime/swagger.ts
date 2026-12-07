@@ -8,6 +8,40 @@ export interface SwaggerImportResult {
   apis: FetchApiItem[];
 }
 
+const apiIdentity = (api: FetchApiItem) =>
+  `${api.options?.method || ''} ${api.options?.url || api.name}`;
+
+/**
+ * 导入不能默默换掉用户已经建好的模型。
+ * replace 整份覆盖；append 保留已有项，同名模型和方法+地址相同的接口不覆盖。
+ */
+export function mergeSwaggerImport(
+  current: {
+    models: readonly VisualEditorModel[];
+    apis: readonly FetchApiItem[];
+  },
+  imported: SwaggerImportResult,
+  mode: 'replace' | 'append',
+): SwaggerImportResult {
+  if (mode === 'replace') {
+    return { models: imported.models, apis: imported.apis };
+  }
+  const modelNames = new Set(current.models.map((item) => item.name));
+  const models = [...current.models];
+  imported.models.forEach((model) => {
+    if (!modelNames.has(model.name)) models.push(model);
+  });
+  const seen = new Set(current.apis.map(apiIdentity));
+  const apis = [...current.apis];
+  imported.apis.forEach((api) => {
+    const id = apiIdentity(api);
+    if (seen.has(id)) return;
+    seen.add(id);
+    apis.push(api);
+  });
+  return { models, apis };
+}
+
 const contentTypeKey = (raw?: string): keyof typeof ContentTypeEnum => {
   if (!raw) return 'JSON';
   if (raw.includes('multipart') || raw.includes('form-data')) return 'FORM_DATA';

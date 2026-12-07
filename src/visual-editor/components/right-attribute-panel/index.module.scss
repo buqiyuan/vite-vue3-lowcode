@@ -18,7 +18,7 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   transform: translateX(100%);
   box-shadow: $boxShadow;
   transition: transform 0.5s ease-in-out;
-  contain: layout;
+  overflow: visible;
 
   &.is-open {
     transform: translateX(0);
@@ -39,12 +39,13 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   position: absolute;
   top: 50%;
   left: 0;
+  z-index: 5;
   display: flex;
   width: 20px;
   height: 80px;
   cursor: pointer;
   background: #fff;
-  transform: translateX(-20px);
+  transform: translate(-100%, -50%);
   box-shadow: $boxShadow;
   transition: transform 0.5s ease-in-out;
   justify-content: center;
@@ -69,13 +70,19 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
       }
 
       .el-form-item__label {
+        height: auto;
+        padding-top: 6px;
         font-size: 12px;
+        line-height: 1.35;
+        white-space: normal;
+        align-items: flex-start;
       }
 
       .el-form-item .el-form-item__content {
         display: flex;
         justify-content: flex-end;
         align-items: center;
+        padding-right: 8px;
       }
     }
   }

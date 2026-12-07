@@ -166,7 +166,7 @@ export const EventAction = defineComponent({
               prop={'event'}
               rules={[{ required: true, message: '请选择事件', trigger: 'change' }]}
             >
-              <ElSelect v-model={state.ruleForm.event} class={'w-full'}>
+              <ElSelect v-model={state.ruleForm.event} class={'w-full'} placeholder="请选择">
                 {currentBlock.value.events?.map((eventItem) => (
                   <ElOption
                     key={eventItem.value}
@@ -206,9 +206,13 @@ export const EventAction = defineComponent({
                         <ElInput v-model={handleItem.name} placeholder={'请输入动作名称'}></ElInput>
                       </ElFormItem>
                       <div>
-                        <ElButton onClick={() => deleteActionHandleItem(index)} type={'danger'}>
-                          删除
-                        </ElButton>
+                        {state.ruleForm.handle.length > 1 ||
+                        handleItem.name ||
+                        handleItem.link?.length ? (
+                          <ElButton onClick={() => deleteActionHandleItem(index)} type={'danger'}>
+                            删除
+                          </ElButton>
+                        ) : null}
                         <ElButton onClick={addActionHanleItem} type={'primary'}>
                           添加
                         </ElButton>
@@ -278,6 +282,11 @@ export const EventAction = defineComponent({
           添加事件
         </ElButton>
 
+        {!currentBlock.value.actions?.length && (
+          <p class={'mt-12px text-13px leading-6 text-#3f4854'}>
+            还没有事件。选中组件后点「添加事件」。
+          </p>
+        )}
         {currentBlock.value.actions?.map((actionItem, index) => (
           <ElCard
             key={index}
@@ -285,14 +294,20 @@ export const EventAction = defineComponent({
             v-slots={{
               header: () => (
                 <div class={'flex justify-between'}>
-                  {actionItem.name}
+                  {actionItem.name || '未命名事件'}
                   <div>
                     <ElPopconfirm
                       title={'确定要删除该事件吗？'}
                       onConfirm={() => deleteActionItem(index)}
                     >
                       {{
-                        reference: () => <ElButton type={'danger'}>删除</ElButton>,
+                        reference: () => (
+                          <ElButton
+                            type={actionItem.name || actionItem.event ? 'danger' : 'default'}
+                          >
+                            删除
+                          </ElButton>
+                        ),
                       }}
                     </ElPopconfirm>
                     <ElButton onClick={() => showEditActionModal(actionItem)} type="primary">

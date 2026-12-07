@@ -1,6 +1,8 @@
 <template>
   <div class="template-list">
-    <p class="hint">把常用页面结构一次性放进画布，放进去之后还可以继续拖拽和改属性。</p>
+    <p class="hint">
+      这里是页面模板。顶部工具栏的「模板」也会打开这一栏。放进画布之后还可以继续拖拽和改属性。
+    </p>
     <button
       v-for="item in pageTemplates"
       :key="item.key"

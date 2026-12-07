@@ -31,9 +31,8 @@ export default {
   label: '布局容器',
   preview: () => (
     <Row gutter="20">
-      <Col span="8">span: 8</Col>
-      <Col span="8">span: 8</Col>
-      <Col span="8">span: 8</Col>
+      <Col span="12">span: 12</Col>
+      <Col span="12">span: 12</Col>
     </Row>
   ),
   render: ({ props, styles, block, custom }) => {

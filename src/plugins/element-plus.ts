@@ -1,4 +1,5 @@
 import { App, Component } from 'vue';
+import { ElMessage } from 'element-plus';
 import 'element-plus/dist/index.css';
 
 import {
@@ -70,6 +71,20 @@ const components = [
 ];
 
 const plugins = [ElLoading, ElInfiniteScroll];
+
+type MessageType = 'success' | 'warning' | 'info' | 'error';
+
+/** 提示条离开顶栏，并且尽快消失，避免挡住撤销。调用方仍可以自己传 duration / offset。 */
+const preferQuietMessage = (type: MessageType) => {
+  const raw = ElMessage[type].bind(ElMessage);
+  ElMessage[type] = ((options?: unknown, appContext?: unknown) => {
+    const normalized =
+      options == null || typeof options === 'string' ? { message: options ?? '' } : { ...options };
+    return raw({ duration: 1600, offset: 96, grouping: true, ...normalized }, appContext as never);
+  }) as (typeof ElMessage)[MessageType];
+};
+
+(['success', 'warning', 'info', 'error'] as const).forEach(preferQuietMessage);
 
 export function setupElementPlus(app: App) {
   components.forEach((component: Component) => {

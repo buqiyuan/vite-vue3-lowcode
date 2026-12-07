@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { importSwaggerDocument } from '@/visual-editor/runtime/swagger';
+import { importSwaggerDocument, mergeSwaggerImport } from '@/visual-editor/runtime/swagger';
 
 const ids = () => {
   let n = 0;
@@ -72,5 +72,40 @@ describe('swagger 导入', () => {
     const login = result.models.find((item) => item.name === 'Login');
     const token = result.models.find((item) => item.name === 'Token');
     expect(result.apis[0].data).toEqual({ bind: login?.key, recv: token?.key });
+  });
+
+  it('只补充时保留已有模型，替换时才整份覆盖', () => {
+    const current = {
+      models: [{ key: 'old', name: 'QA模型', entitys: [] }],
+      apis: [
+        {
+          key: 'api-old',
+          name: '旧接口',
+          options: { url: '/old', method: 'GET' as const, contentType: 'JSON' as const },
+          data: { bind: '', recv: '' },
+        },
+      ],
+    };
+    const imported = {
+      models: [
+        { key: 'new', name: 'QA模型', entitys: [] },
+        { key: 'extra', name: '新模型', entitys: [] },
+      ],
+      apis: [
+        {
+          key: 'api-new',
+          name: '新接口',
+          options: { url: '/new', method: 'POST' as const, contentType: 'JSON' as const },
+          data: { bind: '', recv: '' },
+        },
+      ],
+    };
+    const appended = mergeSwaggerImport(current, imported, 'append');
+    expect(appended.models.map((item) => item.name)).toEqual(['QA模型', '新模型']);
+    expect(appended.models[0].key).toBe('old');
+    expect(appended.apis.map((item) => item.key)).toEqual(['api-old', 'api-new']);
+    const replaced = mergeSwaggerImport(current, imported, 'replace');
+    expect(replaced.models.map((item) => item.key)).toEqual(['new', 'extra']);
+    expect(replaced.apis.map((item) => item.key)).toEqual(['api-new']);
   });
 });

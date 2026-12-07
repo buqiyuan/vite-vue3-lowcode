@@ -1,6 +1,6 @@
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import { ElMessage, ElMessageBox, ElRadio, ElRadioGroup } from 'element-plus';
+import { ElButton, ElMessage, ElMessageBox, ElRadio, ElRadioGroup } from 'element-plus';
 import { useQRCode } from '@vueuse/integrations/useQRCode';
 import { useClipboard } from '@vueuse/core';
 import {
@@ -14,23 +14,31 @@ import {
   Download,
   Upload,
   Document,
+  Goods,
 } from '@element-plus/icons-vue';
 import { useVisualData } from '@/visual-editor/hooks/useVisualData';
 import { useModal } from '@/visual-editor/hooks/useModal';
 import MonacoEditor from '@/visual-editor/components/common/monaco-editor/MonacoEditor';
 import { BASE_URL } from '@/visual-editor/utils';
 import { generateVueSfc } from '@/visual-editor/codegen/vue-sfc';
+import { buildPreviewHref } from '@/visual-editor/runtime/pages';
+import { openAsideTab } from '@/visual-editor/components/left-aside/aside-tabs';
 import 'element-plus/es/components/message/style/css';
 import 'element-plus/es/components/message-box/style/css';
 
-/** 把当前项目交给开发服务器，供同一局域网里的手机打开预览。 */
+/**
+ * 把当前项目交给开发服务器，供同一局域网里的手机打开预览。
+ * `/__lowcode/schema` 只在 `vp dev` 的中间件里存在。Vercel 这类静态托管会 404，不能当成已经推送成功。
+ */
 const publishPreviewSchema = async (data: unknown) => {
-  const body = JSON.stringify(data);
-  await fetch('/__lowcode/schema', {
+  const response = await fetch('/__lowcode/schema', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body,
+    body: JSON.stringify(data),
   });
+  if (!response.ok) {
+    throw new Error(`预览服务不可用：${response.status}`);
+  }
 };
 
 export const useTools = () => {
@@ -44,6 +52,9 @@ export const useTools = () => {
     duplicatePage,
     clearCurrentPage,
     saveChanges,
+    canUndo,
+    canRedo,
+    currentPagePath,
   } = useVisualData();
   const router = useRouter();
   const state = reactive({
@@ -54,7 +65,20 @@ export const useTools = () => {
     importJsonValue = value;
   };
 
-  return [
+  const previewHref = () =>
+    buildPreviewHref(location.origin, BASE_URL, currentPagePath.value || '/');
+
+  const downloadText = (filename: string, text: string) => {
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return computed(() => [
     {
       title: '导入JSON',
       icon: Upload,
@@ -116,10 +140,24 @@ export const useTools = () => {
       icon: Document,
       onClick: () => {
         const code = generateVueSfc(currentPage.value);
+        const filename = `${currentPage.value.title || 'page'}.vue`;
+        const copyCode = () => {
+          const { copy } = useClipboard({ source: code });
+          copy()
+            .then(() => ElMessage.success('已复制 Vue 代码'))
+            .catch((err) => ElMessage.error(`复制失败：${err}`));
+        };
         useModal({
           title: `生成 Vue：${currentPage.value.title}`,
           props: { width: 720 },
-          footer: null,
+          footer: () => (
+            <div class={'flex justify-end gap-2'}>
+              <ElButton onClick={copyCode}>复制</ElButton>
+              <ElButton type="primary" onClick={() => downloadText(filename, code)}>
+                下载
+              </ElButton>
+            </div>
+          ),
           content: () => (
             <MonacoEditor code={code} layout={{ width: 680, height: 560 }} title="Vue SFC" />
           ),
@@ -131,22 +169,26 @@ export const useTools = () => {
       icon: Cellphone,
       onClick: async () => {
         await saveChanges();
+        let shared = true;
         try {
           await publishPreviewSchema(jsonData);
         } catch (error) {
+          shared = false;
           console.error(error);
         }
-        const previewUrl = `${location.origin}${BASE_URL}preview/#${currentPage.value.path || '/'}`;
+        const previewUrl = previewHref();
         const qrcode = useQRCode(previewUrl);
         useModal({
           title: '真机预览',
-          props: { width: 360 },
+          props: { width: 380 },
           footer: null,
           content: () => (
             <div class={'flex flex-col items-center gap-3'}>
               <img width={220} height={220} src={qrcode.value} alt="预览二维码" />
               <p class={'text-12px text-center leading-5 px-4'}>
-                手机和电脑连同一个网络，用手机打开下面的地址。开发服务会暂存刚刚保存的页面。
+                {shared
+                  ? '手机和电脑连同一个网络，用手机打开下面的地址。开发服务会暂存刚刚保存的页面。'
+                  : '静态站点（例如 Vercel）没有 /__lowcode/schema，手机扫码拿不到这台电脑上的项目。同一浏览器里的「预览」仍走本地缓存。真机预览需要在 vp dev 下使用。'}
               </p>
               <a href={previewUrl} target="_blank" rel="noreferrer">
                 {previewUrl}
@@ -172,6 +214,7 @@ export const useTools = () => {
     {
       title: '撤销',
       icon: RefreshLeft,
+      disabled: !canUndo.value,
       onClick: () => {
         if (!undo()) ElMessage.info('没有可撤销的操作');
       },
@@ -179,6 +222,7 @@ export const useTools = () => {
     {
       title: '重做',
       icon: RefreshRight,
+      disabled: !canRedo.value,
       onClick: () => {
         if (!redo()) ElMessage.info('没有可重做的操作');
       },
@@ -186,12 +230,14 @@ export const useTools = () => {
     {
       title: '清空页面',
       icon: Delete,
+      danger: true,
       onClick: async () => {
         try {
           await ElMessageBox.confirm('清空后可以用撤销恢复当前页面上的组件。', '清空当前页面', {
             type: 'warning',
             confirmButtonText: '清空',
             cancelButtonText: '取消',
+            confirmButtonClass: 'el-button--danger',
           });
         } catch {
           return;
@@ -201,12 +247,18 @@ export const useTools = () => {
       },
     },
     {
+      title: '模板',
+      icon: Goods,
+      onClick: () => {
+        openAsideTab('CustomComponent');
+      },
+    },
+    {
       title: '预览',
       icon: Position,
       onClick: async () => {
         await saveChanges();
-        const previewUrl = `${location.origin}${BASE_URL}preview/#${currentPage.value.path || '/'}`;
-        window.open(previewUrl);
+        window.open(previewHref());
       },
     },
     {
@@ -216,5 +268,5 @@ export const useTools = () => {
         window.open('https://github.com/buqiyuan/vite-vue3-lowcode/issues/new');
       },
     },
-  ];
+  ]);
 };

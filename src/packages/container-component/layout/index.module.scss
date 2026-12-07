@@ -8,4 +8,16 @@
 .van-row {
   width: 100%;
   padding: 2px;
+
+  :global(.van-col) {
+    display: flex;
+    min-height: 96px;
+    flex-direction: column;
+  }
+
+  :global(.van-col > *) {
+    flex: 1;
+    width: 100%;
+    min-height: 96px;
+  }
 }

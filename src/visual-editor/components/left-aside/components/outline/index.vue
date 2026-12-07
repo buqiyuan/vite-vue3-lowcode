@@ -1,6 +1,6 @@
 <template>
   <div class="outline">
-    <p v-if="!tree.length" class="empty">当前页面还没有组件</p>
+    <p v-if="!tree.length" class="empty">当前页面还没有组件。从左侧拖进画布后，会在这里列出。</p>
     <el-tree
       v-else
       :data="tree"
@@ -50,8 +50,16 @@
   }
 
   .empty {
-    margin: 12px;
-    font-size: 12px;
-    color: #98a2b3;
+    margin: 16px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #3f4854;
+  }
+
+  .outline :deep(.el-tree),
+  .outline :deep(.el-tree-node__content) {
+    border: none;
+    outline: none;
+    box-shadow: none;
   }
 </style>

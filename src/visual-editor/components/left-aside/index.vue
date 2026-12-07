@@ -27,8 +27,8 @@
   /**
    * @description 左侧边栏
    */
-  import { ref } from 'vue';
-  import { buildAsideTabs, initialAsideTab } from './aside-tabs';
+  import { ref, watch } from 'vue';
+  import { asideTabRequest, buildAsideTabs, initialAsideTab } from './aside-tabs';
   import components from './components';
 
   defineOptions({
@@ -37,6 +37,10 @@
 
   const tabs = buildAsideTabs(components);
   const activeName = ref(initialAsideTab(tabs));
+
+  watch(asideTabRequest, (name) => {
+    if (name && tabs.some((tab) => tab.name === name)) activeName.value = name;
+  });
 </script>
 
 <style lang="scss" scoped>

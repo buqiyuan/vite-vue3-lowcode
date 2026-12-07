@@ -2,6 +2,20 @@ body {
   overflow: hidden;
 }
 
+/*
+ * 画布里的固定导航、选中框会带上自己的 z-index。
+ * 不把整个编辑器收成一层，这些元素会从 #app 里冒出来，盖住弹窗和遮罩。
+ */
+#app {
+  position: relative;
+  z-index: 0;
+}
+
+/* 成功提示默认贴在页面最上方，会挡住顶栏的撤销。不让它截获点击。 */
+.el-message {
+  pointer-events: none;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

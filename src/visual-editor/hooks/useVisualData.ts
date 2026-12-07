@@ -39,6 +39,7 @@ import {
   removeBlockFromTree,
   selectBlockInTree,
 } from '@/visual-editor/runtime/block-tree';
+import { nextCopyPath, normalizePagePath, pageStorageKey } from '@/visual-editor/runtime/pages';
 
 // 保存到本地JSON数据的key
 export const localKey = CacheEnum.PAGE_DATA_KEY;
@@ -114,8 +115,8 @@ export const initVisualData = () => {
   const router = useRouter();
 
   console.log('jsonData：', jsonData);
-  // 所有页面的path都必须以 / 开发
-  const getPrefixPath = (path: string) => (path.startsWith('/') ? path : `/${path}`);
+  // 所有页面的 path 都必须以 / 开头，尾部多余的斜杠去掉，避免 /qa-test 和 /qa-test/ 被当成两页。
+  const getPrefixPath = (path: string) => normalizePagePath(path);
 
   const currentPage = jsonData.pages[route.path];
 
@@ -142,7 +143,7 @@ export const initVisualData = () => {
   watch(
     () => state.jsonData,
     () => {
-      state.currentPage = state.jsonData.pages[route.path];
+      setCurrentPage(route.path);
     },
   );
 
@@ -165,9 +166,14 @@ export const initVisualData = () => {
     const nextPage = page?.pages?.[oldPath] ?? page;
     if (nextPage && pages[oldPath]) Object.assign(pages[oldPath], nextPage);
   };
-  // 添加page
-  const incrementPage = (path = '', page: VisualEditorPage) => {
-    state.jsonData.pages[getPrefixPath(path)] ??= page ?? createNewPage({ path });
+  // 添加页面，并把对象上的 path 写成真正的路由键。只传标题时 createNewPage 会把 path 留成 /。
+  const incrementPage = (path = '', page?: VisualEditorPage) => {
+    const key = getPrefixPath(path || page?.path || '/');
+    if (state.jsonData.pages[key]) return key;
+    const next = page ? { ...page, path: key } : createNewPage({ path: key });
+    next.path = key;
+    state.jsonData.pages[key] = next;
+    return key;
   };
   // 删除page
   const deletePage = (path = '', redirectPath = '') => {
@@ -176,16 +182,26 @@ export const initVisualData = () => {
       setCurrentPage(redirectPath);
     }
   };
-  // 设置当前页面
+  /**
+   * 切到某一页。
+   * 旧数据里页面对象的 path 可能仍是 `/`，这里顺手改成字典键，复制和预览才不会再读到首页。
+   */
   const setCurrentPage = (path = '/') => {
-    state.currentPage = jsonData.pages[path];
-    if (!state.currentPage) {
-      state.currentPage = jsonData.pages['/'];
-      void router.replace('/');
+    const key = getPrefixPath(path);
+    const page = state.jsonData.pages[key];
+    if (!page) {
+      state.currentPage = state.jsonData.pages['/'];
+      if (route.path !== '/') void router.replace('/');
+      return;
     }
+    if (page.path !== key) page.path = key;
+    state.currentPage = page;
     const currentFocusBlock = state.currentPage.blocks?.find((item) => item.focus);
     setCurrentBlock(currentFocusBlock ?? ({} as VisualEditorBlockData));
   };
+
+  /** 当前正在编辑的页面键。优先认对象本身，不认可能过期的 page.path。 */
+  const currentPageKey = () => pageStorageKey(state.jsonData.pages, state.currentPage, route.path);
 
   // 设置当前被操作的组件
   const setCurrentBlock = (block: VisualEditorBlockData) => {
@@ -348,16 +364,14 @@ export const initVisualData = () => {
     if (state.currentBlock?._vid === vid) state.currentBlock = {} as VisualEditorBlockData;
   };
 
-  const duplicatePage = (sourcePath = state.currentPage?.path) => {
-    const source = state.jsonData.pages[sourcePath];
-    if (!source) return '';
+  const duplicatePage = (sourcePath?: string) => {
+    const key = sourcePath ? getPrefixPath(sourcePath) : currentPageKey();
+    const source = key ? state.jsonData.pages[key] : undefined;
+    if (!source || !key) return '';
     const copy = cloneDeep(source);
-    const base = source.path === '/' ? '/copy' : `${source.path}-copy`;
-    let path = base;
-    let index = 2;
-    while (state.jsonData.pages[path]) path = `${base}-${index++}`;
+    const path = nextCopyPath(state.jsonData.pages, key);
     copy.path = path;
-    copy.title = `${source.title} 副本`;
+    copy.title = `${source.title || '页面'} 副本`;
     copy.isDefault = false;
     regenerateBlockVids(copy.blocks || []);
     state.jsonData.pages[path] = copy;
@@ -384,6 +398,7 @@ export const initVisualData = () => {
     visualConfig,
     jsonData: readonly(state.jsonData), // 保护JSONData避免直接修改
     currentPage: computed(() => state.currentPage),
+    currentPagePath: computed(() => currentPageKey()),
     currentBlock: computed(() => state.currentBlock),
     overrideProject,
     incrementFetchApi,
