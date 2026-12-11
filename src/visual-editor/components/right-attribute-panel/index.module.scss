@@ -78,20 +78,62 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
         overflow-y: auto;
       }
 
+      /*
+       * 标签列固定 88px，控件从同一条左边开始、拉到同一条右边。
+       * 长标签在这一列里换行，不能把输入框挤窄。
+       */
+      .el-form {
+        width: 100%;
+        padding-right: 12px;
+        box-sizing: border-box;
+      }
+
+      .el-form-item {
+        width: 100%;
+        margin-right: 0;
+        align-items: flex-start;
+      }
+
       .el-form-item__label {
-        height: auto;
-        padding-top: 6px;
+        box-sizing: border-box;
+        flex: 0 0 88px !important;
+        width: 88px !important;
+        max-width: 88px;
+        height: auto !important;
+        padding: 8px 8px 0 0;
         font-size: 12px;
-        line-height: 1.35;
+        line-height: 1.35 !important;
         white-space: normal;
+        word-break: break-word;
         align-items: flex-start;
       }
 
       .el-form-item .el-form-item__content {
-        display: flex;
-        justify-content: flex-end;
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: flex-start;
         align-items: center;
-        padding-right: 8px;
+        padding-top: 4px;
+      }
+
+      .el-form-item__content > .el-radio-group {
+        width: 100%;
+      }
+
+      .el-form-item__content > .el-input,
+      .el-form-item__content > .el-select,
+      .el-form-item__content > .el-input-number,
+      .el-form-item__content > .el-cascader,
+      .el-form-item__content > .el-textarea {
+        width: 100%;
+      }
+
+      /* 选项编辑和内边距是整行布局，标签不再收进 88px。 */
+      .el-form-item.flex-col > .el-form-item__label,
+      .el-form-item[style*='column'] > .el-form-item__label {
+        flex: none !important;
+        width: 100% !important;
+        max-width: none;
       }
     }
   }

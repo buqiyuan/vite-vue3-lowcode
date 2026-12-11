@@ -56,7 +56,7 @@ export const AttrEditor = defineComponent({
         console.log('props.block:', currentBlock.value);
         content.push(
           <>
-            <ElFormItem label="组件ID" labelWidth={'76px'}>
+            <ElFormItem label="组件ID">
               {currentBlock.value._vid}
               <ElPopover
                 width={200}
@@ -81,7 +81,7 @@ export const AttrEditor = defineComponent({
             {
               currentBlock.value.showStyleConfig &&
                 content.push(
-                  <ElFormItem label={'组件对齐方式'} labelWidth={'90px'}>
+                  <ElFormItem label={'组件对齐方式'}>
                     <ElRadioGroup v-model={currentBlock.value.styles.justifyContent}>
                       <ElRadioButton label="flex-start">{'左对齐'}</ElRadioButton>
                       <ElRadioButton label="center">{'居中'}</ElRadioButton>
