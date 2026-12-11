@@ -1,11 +1,11 @@
 import { ref } from 'vue';
 
-/** 工具栏「模板」等入口用来点开左侧某一栏。值是页签组件名，例如 CustomComponent。 */
-export const asideTabRequest = ref('');
+/** 工具栏「模板」等入口用来点开左侧某一栏。seq 每次加一，否则连续点同一个页签不会再触发。 */
+export const asideTabRequest = ref({ name: '', seq: 0 });
 
 /** 请求左侧栏切到指定页签。页签不存在时由侧栏自己忽略。 */
 export function openAsideTab(name: string) {
-  asideTabRequest.value = name;
+  asideTabRequest.value = { name, seq: asideTabRequest.value.seq + 1 };
 }
 
 export type AsideTabSource = {

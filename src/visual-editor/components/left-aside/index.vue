@@ -38,9 +38,13 @@
   const tabs = buildAsideTabs(components);
   const activeName = ref(initialAsideTab(tabs));
 
-  watch(asideTabRequest, (name) => {
-    if (name && tabs.some((tab) => tab.name === name)) activeName.value = name;
-  });
+  watch(
+    () => asideTabRequest.value.seq,
+    () => {
+      const name = asideTabRequest.value.name;
+      if (name && tabs.some((tab) => tab.name === name)) activeName.value = name;
+    },
+  );
 </script>
 
 <style lang="scss" scoped>

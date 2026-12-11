@@ -14,6 +14,10 @@ import styles from './index.module.scss';
 import type { VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
 import { visualConfig } from '@/visual.config';
 import { createNewBlock } from '@/visual-editor/visual-editor.utils';
+import {
+  beginEditorDrag,
+  endEditorDrag,
+} from '@/visual-editor/components/simulator-editor/drag-session';
 
 export default defineComponent({
   name: 'ContainerComponent',
@@ -42,6 +46,8 @@ export default defineComponent({
           clone={cloneDog}
           item-key="_vid"
           onChange={log}
+          onStart={() => beginEditorDrag()}
+          onEnd={() => endEditorDrag()}
         >
           {{
             item: ({ element }: { element: VisualEditorComponent }) => (

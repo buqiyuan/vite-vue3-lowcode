@@ -45,7 +45,7 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   height: 80px;
   cursor: pointer;
   background: #fff;
-  transform: translate(-100%, -50%);
+  transform: translate(calc(-100% - 6px), -50%);
   box-shadow: $boxShadow;
   transition: transform 0.5s ease-in-out;
   justify-content: center;
@@ -56,8 +56,17 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   position: absolute;
   width: 100%;
   height: 100%;
+  padding-left: 12px;
   overflow-y: hidden;
   background-color: white;
+  box-sizing: border-box;
+
+  :global(.attr-empty) {
+    margin: 24px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #3f4854;
+  }
 
   .tabs {
     height: 100%;

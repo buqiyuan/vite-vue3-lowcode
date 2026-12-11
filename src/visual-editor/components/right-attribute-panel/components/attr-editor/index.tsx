@@ -133,10 +133,15 @@ export const AttrEditor = defineComponent({
       );
     };
 
-    return () => (
-      <>
-        <FormEditor />
-      </>
-    );
+    return () => {
+      if (!currentBlock.value?._vid) {
+        return <p class={'attr-empty'}>选中画布上的组件后，可以在这里改文字、样式和事件。</p>;
+      }
+      return (
+        <>
+          <FormEditor />
+        </>
+      );
+    };
   },
 });

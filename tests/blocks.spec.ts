@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { createNewBlock, type VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
-import { removeBlockFromTree, selectBlockInTree } from '@/visual-editor/runtime/block-tree';
+import {
+  outlineNodeLabel,
+  removeBlockFromTree,
+  selectBlockInTree,
+} from '@/visual-editor/runtime/block-tree';
 
 const layoutLike = {
   key: 'layout',
@@ -43,5 +47,12 @@ describe('组件实例', () => {
     expect(parent.focusWithChild).toBe(true);
     expect(removeBlockFromTree(blocks, 'child')).toBe(true);
     expect(parent.props.slots.default.children).toEqual([]);
+  });
+
+  it('大纲里不同列的按钮能区分开', () => {
+    const button = { label: '按钮', componentKey: 'button' } as any;
+    expect(outlineNodeLabel(button)).toBe('按钮');
+    expect(outlineNodeLabel(button, 'slot0', 0)).toBe('按钮 · 第1列');
+    expect(outlineNodeLabel(button, 'slot1', 1)).toBe('按钮 · 第2列');
   });
 });

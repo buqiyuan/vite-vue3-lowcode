@@ -16,6 +16,72 @@ body {
   pointer-events: none;
 }
 
+/*
+ * Element Plus 的 dialog-fade 会让遮罩和对话框一起从透明淡入。
+ * 父级 opacity 小于 1 时，白底和按钮也会变透，画布文字就从按钮上读得出来。
+ * 这里关掉这层淡入，遮罩和对话框从第一帧起就是最终的样子。
+ */
+.el-overlay.dialog-fade-enter-active,
+.el-overlay.dialog-fade-leave-active,
+.el-overlay.dialog-fade-enter-from,
+.el-overlay.dialog-fade-leave-to {
+  animation: none;
+  opacity: 1;
+}
+
+.el-overlay .el-overlay-dialog {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.el-dialog {
+  opacity: 1;
+  background-color: var(--el-dialog-bg-color, #fff);
+}
+
+/* 选中框和空画布提示会从半透明遮罩里透出来，弹层打开时先藏掉。 */
+body:has(.el-overlay) .canvas-empty {
+  visibility: hidden;
+}
+
+body:has(.el-overlay) .simulator-editor .list-group-item::before,
+body:has(.el-overlay) .simulator-editor .list-group-item::after,
+body:has(.el-overlay) .simulator-editor .inner::before,
+body:has(.el-overlay) .simulator-editor .inner::after {
+  content: none !important;
+}
+
+body:has(.el-overlay) .simulator-editor .list-group-item,
+body:has(.el-overlay) .simulator-editor .inner {
+  outline: none !important;
+}
+
+.swagger-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.swagger-file-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #303133;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

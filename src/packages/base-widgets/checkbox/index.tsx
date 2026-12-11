@@ -25,10 +25,10 @@ export default {
   preview: () => (
     <CheckboxGroup modelValue={['1']} direction={'horizontal'}>
       <Checkbox name="1" shape="square">
-        one
+        胡萝卜
       </Checkbox>
       <Checkbox name="2" shape="square">
-        two
+        白菜
       </Checkbox>
     </CheckboxGroup>
   ),

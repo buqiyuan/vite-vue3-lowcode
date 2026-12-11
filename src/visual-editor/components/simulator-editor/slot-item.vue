@@ -3,7 +3,7 @@
     v-model="slotChildren"
     v-model:drag="isDrag"
     class="inner-draggable"
-    :class="{ slot: !slotChildren?.length }"
+    :class="{ slot: !slotChildren?.length, isDrag: isDrag || editorDragging }"
     draggable=".item-drag"
     :empty-insert-threshold="72"
     data-slot="拖拽组件到此处"
@@ -52,6 +52,7 @@
   import { PropType } from 'vue';
   import { useVModel } from '@vueuse/core';
   import DraggableTransitionGroup from './draggable-transition-group.vue';
+  import { editorDragging } from './drag-session';
   import CompRender from './comp-render';
   import type { VisualEditorBlockData } from '@/visual-editor/visual-editor.utils';
 

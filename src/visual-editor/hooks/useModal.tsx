@@ -75,6 +75,7 @@ const Modal = defineComponent({
           title={state.options.title}
           destroyOnClose={true}
           appendTo="body"
+          appendToBody={true}
           {...state.options.props}
           onClose={handler.onCancel}
         >

@@ -1,6 +1,6 @@
 <template>
-  <div class="preview-shell">
-    <header class="preview-bar">
+  <div class="preview-shell" :class="{ embedded }">
+    <header v-if="!embedded" class="preview-bar">
       <strong>预览</strong>
       <label class="page-switch">
         页面
@@ -12,7 +12,7 @@
       </label>
       <a class="back" :href="editorHref">返回编辑</a>
     </header>
-    <div class="phone">
+    <div :class="embedded ? 'embed-page' : 'phone'">
       <router-view #="{ Component, route: viewRoute }">
         <keep-alive ref="keepAliveRef">
           <component :is="Component" :key="viewRoute.path" />
@@ -32,6 +32,7 @@
   import { normalizePagePath } from '@/visual-editor/runtime/pages';
   import { BASE_URL } from '@/visual-editor/utils';
 
+  const embedded = new URLSearchParams(location.search).get('embed') === '1';
   const keepAliveRef = ref();
   const route = useRoute();
   const router = useRouter();
@@ -119,5 +120,15 @@
     background: #fff;
     border-radius: 24px;
     box-shadow: 0 12px 40px rgb(15 23 42 / 12%);
+  }
+
+  .preview-shell.embedded {
+    min-height: 100%;
+    background: #fff;
+  }
+
+  .embed-page {
+    min-height: 640px;
+    background: #fff;
   }
 </style>

@@ -62,11 +62,15 @@ export const useImportSwaggerJsonModal = () => {
               粘贴到编辑器里，或选择本地文件。已有模型时会先问你是替换还是只补充，不会直接覆盖。
             </p>
             <input
-              class={'mb-8px'}
+              id="swagger-json-file"
+              class="swagger-file-input"
               type="file"
               accept="application/json,.json"
               onChange={readFile}
             />
+            <label for="swagger-json-file" class="swagger-file-btn">
+              选择 JSON 文件
+            </label>
             <MonacoEditor
               code={state.text}
               layout={{ width: 700, height: 520 }}

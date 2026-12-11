@@ -15,8 +15,8 @@
     v-bind="{ ...dragOptions, ...$attrs }"
     :item-key="itemKey"
     @change="onChange"
-    @start="isDrag = true"
-    @end="isDrag = false"
+    @start="onDragStart"
+    @end="onDragEnd"
   >
     <template #item="item">
       <div :class="{ 'item-drag': item.element.draggable }" :data-el="item.element.draggable">
@@ -37,6 +37,7 @@
   import { computed } from 'vue';
   import draggable from 'vuedraggable';
   import { useVModel } from '@vueuse/core';
+  import { beginEditorDrag, endEditorDrag } from './drag-session';
 
   defineOptions({
     name: 'DraggableTransitionGroup',
@@ -75,6 +76,16 @@
 
   const list = useVModel(props, 'modelValue', emit);
   const isDrag = useVModel(props, 'drag', emit);
+
+  /** 面板拖拽不会触发画布槽位自己的 start，所以另外记一份全局拖拽态。 */
+  const onDragStart = () => {
+    isDrag.value = true;
+    beginEditorDrag();
+  };
+  const onDragEnd = () => {
+    isDrag.value = false;
+    endEditorDrag();
+  };
 
   const dragOptions = computed(() => ({
     animation: 200,

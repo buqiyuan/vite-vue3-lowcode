@@ -108,7 +108,7 @@ export const useTools = () => {
               const isCoverCurrent = state.coverRadio === 'current';
               if (isCoverCurrent) {
                 updatePage({
-                  oldPath: currentPage.value.path,
+                  oldPath: currentPagePath.value || currentPage.value?.path,
                   page: parsed,
                 });
               } else {

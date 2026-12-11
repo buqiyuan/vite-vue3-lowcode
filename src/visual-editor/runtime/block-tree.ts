@@ -1,6 +1,20 @@
 import type { VisualEditorBlockData } from '@/visual-editor/visual-editor.utils';
 import { generateNanoid } from '@/visual-editor/utils';
 
+/** 大纲里嵌套组件的位置说明。布局列用「第N列」，避免每个按钮都只显示「按钮」。 */
+export function outlineSlotHint(slotKey: string, index: number) {
+  if (/^slot\d+$/.test(slotKey)) return `第${index + 1}列`;
+  if (slotKey === 'default') return '内容';
+  return slotKey;
+}
+
+/** 根节点只用组件名；插槽里的节点带上所在列，方便区分。 */
+export function outlineNodeLabel(block: VisualEditorBlockData, slotKey?: string, slotIndex = 0) {
+  const name = block.label || block.componentKey || '组件';
+  if (!slotKey) return name;
+  return `${name} · ${outlineSlotHint(slotKey, slotIndex)}`;
+}
+
 export function slotChildrenOf(block: VisualEditorBlockData): VisualEditorBlockData[][] {
   const slots = block.props?.slots || {};
   return Object.values(slots)

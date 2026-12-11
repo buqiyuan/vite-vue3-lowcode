@@ -1,5 +1,5 @@
 <template>
-  <div class="outline">
+  <div class="block-outline">
     <p v-if="!tree.length" class="empty">当前页面还没有组件。从左侧拖进画布后，会在这里列出。</p>
     <el-tree
       v-else
@@ -18,7 +18,7 @@
   import { Operation } from '@element-plus/icons-vue';
   import type { VisualEditorBlockData } from '@/visual-editor/visual-editor.utils';
   import { useVisualData } from '@/visual-editor/hooks/useVisualData';
-  import { slotChildrenOf } from '@/visual-editor/runtime/block-tree';
+  import { outlineNodeLabel } from '@/visual-editor/runtime/block-tree';
 
   defineOptions({
     name: 'BlockOutline',
@@ -29,12 +29,22 @@
 
   const { currentPage, currentBlock, selectBlock } = useVisualData();
 
-  const toTree = (blocks: VisualEditorBlockData[] = []) =>
+  const slotEntries = (block: VisualEditorBlockData) => {
+    const slots = block.props?.slots || {};
+    return Object.entries(slots)
+      .flatMap(([key, slot]) => {
+        const children = (slot as { children?: VisualEditorBlockData[] })?.children;
+        return Array.isArray(children) ? [{ key, children }] : [];
+      })
+      .map((slot, index) => ({ ...slot, index }));
+  };
+
+  const toTree = (blocks: VisualEditorBlockData[] = [], slotKey?: string, slotIndex = 0) =>
     blocks.map((block) => ({
       id: block._vid,
-      label: block.label || block.componentKey,
+      label: outlineNodeLabel(block, slotKey, slotIndex),
       block,
-      children: slotChildrenOf(block).flatMap((children) => toTree(children)),
+      children: slotEntries(block).flatMap((slot) => toTree(slot.children, slot.key, slot.index)),
     }));
 
   const tree = computed(() => toTree(currentPage.value?.blocks || []));
@@ -45,7 +55,7 @@
 </script>
 
 <style scoped>
-  .outline {
+  .block-outline {
     padding: 8px;
   }
 
@@ -56,8 +66,10 @@
     color: #3f4854;
   }
 
-  .outline :deep(.el-tree),
-  .outline :deep(.el-tree-node__content) {
+  .block-outline :deep(.el-tree),
+  .block-outline :deep(.el-tree-node),
+  .block-outline :deep(.el-tree-node__content),
+  .block-outline :deep(.el-tree-node__children) {
     border: none;
     outline: none;
     box-shadow: none;

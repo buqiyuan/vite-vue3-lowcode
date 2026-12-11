@@ -1,5 +1,12 @@
 <template>
-  <el-dialog v-model="dialogVisible" custom-class="h5-preview" :show-close="false" width="360px">
+  <el-dialog
+    v-model="dialogVisible"
+    class="h5-preview"
+    body-class="h5-preview-body"
+    append-to-body
+    :show-close="false"
+    width="360px"
+  >
     <iframe
       v-if="dialogVisible"
       :style="{ width: '100%', height: '100%' }"
@@ -32,28 +39,31 @@
   const dialogVisible = useVModel(props, 'visible', emits);
   const { currentPagePath } = useVisualData();
   // 跟工具栏「预览」用同一条路径，避免弹层 iframe 仍停在首页。
-  const previewUrl = computed(() =>
-    buildPreviewHref(location.origin, BASE_URL, currentPagePath.value || '/').replace(
-      location.origin,
-      '',
-    ),
-  );
+  const previewUrl = computed(() => {
+    const href = buildPreviewHref(location.origin, BASE_URL, currentPagePath.value || '/');
+    // embed=1 时预览页不再套自己的顶栏和手机框，避免弹层里套两层。
+    return href.replace('/preview/#', '/preview/?embed=1#').replace(location.origin, '');
+  });
 </script>
 
 <style lang="scss">
-  .h5-preview {
+  .el-dialog.h5-preview {
     overflow: hidden;
-
-    .el-dialog__body {
-      width: 360px;
-      height: 640px;
-      padding: 0;
-    }
 
     .el-dialog__header {
       display: none;
     }
+  }
 
+  .el-dialog__body.h5-preview-body {
+    width: 360px;
+    height: 640px;
+    max-height: none;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .h5-preview {
     .simulator {
       padding-right: 0;
 
