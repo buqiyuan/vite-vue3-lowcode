@@ -186,6 +186,7 @@
     display: flex;
     width: 100%;
     height: 100%;
+    box-sizing: border-box;
     padding-right: 380px;
     align-items: center;
     justify-content: center;

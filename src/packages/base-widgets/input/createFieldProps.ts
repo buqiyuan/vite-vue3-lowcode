@@ -32,7 +32,7 @@ export const createFieldProps = () => ({
     defaultValue: 'text',
   }),
   placeholder: createEditorInputProp({ label: '占位提示文字', defaultValue: '请输入' }),
-  colon: createEditorSwitchProp({ label: '是否在 label 后面添加冒号' }),
+  colon: createEditorSwitchProp({ label: '显示冒号' }),
   disabled: createEditorSwitchProp({ label: '是否禁用输入框' }),
   error: createEditorSwitchProp({ label: '是否将输入内容标红' }),
   'error-message': createEditorInputProp({ label: '底部错误提示文案' }),

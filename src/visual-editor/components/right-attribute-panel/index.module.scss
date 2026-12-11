@@ -79,8 +79,8 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
       }
 
       /*
-       * 标签列固定 88px，控件从同一条左边开始、拉到同一条右边。
-       * 长标签在这一列里换行，不能把输入框挤窄。
+       * 标签列固定 120px，控件从同一条左边开始、拉到同一条右边。
+       * 长标签按词换行，不从字中间拆开，也不把输入框挤窄。
        */
       .el-form {
         width: 100%;
@@ -96,15 +96,17 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
 
       .el-form-item__label {
         box-sizing: border-box;
-        flex: 0 0 88px !important;
-        width: 88px !important;
-        max-width: 88px;
+        flex: 0 0 120px !important;
+        width: 120px !important;
+        max-width: 120px;
         height: auto !important;
         padding: 8px 8px 0 0;
         font-size: 12px;
         line-height: 1.35 !important;
         white-space: normal;
-        word-break: break-word;
+        word-break: normal;
+        line-break: strict;
+        text-wrap: pretty;
         align-items: flex-start;
       }
 
@@ -120,15 +122,15 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
         width: 100%;
       }
 
-      .el-form-item__content > .el-input,
-      .el-form-item__content > .el-select,
-      .el-form-item__content > .el-input-number,
-      .el-form-item__content > .el-cascader,
-      .el-form-item__content > .el-textarea {
+      .el-form-item__content .el-input,
+      .el-form-item__content .el-select,
+      .el-form-item__content .el-input-number,
+      .el-form-item__content .el-cascader,
+      .el-form-item__content .el-textarea {
         width: 100%;
       }
 
-      /* 选项编辑和内边距是整行布局，标签不再收进 88px。 */
+      /* 选项编辑和内边距是整行布局，标签不再收进固定列。 */
       .el-form-item.flex-col > .el-form-item__label,
       .el-form-item[style*='column'] > .el-form-item__label {
         flex: none !important;

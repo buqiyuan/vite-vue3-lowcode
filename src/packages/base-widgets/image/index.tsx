@@ -49,7 +49,7 @@ export default {
     }),
     width: createEditorInputProp({ label: '宽度', defaultValue: 100 }),
     height: createEditorInputProp({ label: '高度', defaultValue: 100 }),
-    errorIcon: createEditorInputProp({ label: '失败时提示的图标名称或图片链接' }),
+    errorIcon: createEditorInputProp({ label: '失败图标' }),
     fit: createEditorSelectProp({
       label: '图片填充模式',
       options: [
@@ -80,16 +80,16 @@ export default {
       label: '图标类名前缀',
       tips: '图标类名前缀，同 Icon 组件的 class-prefix 属性',
     }),
-    iconSize: createEditorInputProp({ label: '加载图标和失败图标的大小' }),
+    iconSize: createEditorInputProp({ label: '图标大小' }),
     lazyLoad: createEditorSwitchProp({
-      label: '是否开启图片懒加载',
+      label: '懒加载',
       tips: '须配合 Lazyload 组件使用',
     }),
-    loadingIcon: createEditorInputProp({ label: '加载时提示的图标名称或图片链接' }),
+    loadingIcon: createEditorInputProp({ label: '加载图标' }),
     radius: createEditorInputProp({ label: '圆角大小', tips: '默认单位为 px' }),
-    round: createEditorSwitchProp({ label: '是否显示为圆形' }),
-    'show-error': createEditorSwitchProp({ label: '是否展示图片加载失败提示' }),
-    'show-loading': createEditorSwitchProp({ label: '是否展示图片加载中提示' }),
+    round: createEditorSwitchProp({ label: '圆形图片' }),
+    'show-error': createEditorSwitchProp({ label: '失败提示' }),
+    'show-loading': createEditorSwitchProp({ label: '加载提示' }),
     alt: createEditorInputProp({ label: '替代文本' }),
   },
   events: [
