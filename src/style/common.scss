@@ -1,3 +1,14 @@
+/*
+ * Windi 的 preflight 会给所有元素设 border-box。
+ * Uno 没带上这层，width: 100% 再加 padding 会把盒子撑出窗口，
+ * 手机画布的居中就按一个过宽的容器来算，整块偏右。
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   overflow: hidden;
 }
