@@ -43,7 +43,7 @@ export const compProps = {
     },
     defaultValue: [],
   }),
-  colon: createEditorSwitchProp({ label: '标题冒号' }),
+  colon: createEditorSwitchProp({ label: '是否在 label 后面添加冒号' }),
   disabled: createEditorSwitchProp({ label: '禁用输入' }),
   errorMessageAlign: createEditorSelectProp({
     label: '错误对齐',

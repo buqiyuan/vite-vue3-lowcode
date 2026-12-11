@@ -7,8 +7,12 @@
 }
 
 .upload {
+  width: 100%;
+
   :global {
     .el-upload {
+      display: block;
+      width: 100%;
       position: relative;
       overflow: hidden;
       cursor: pointer;
@@ -17,10 +21,10 @@
     }
 
     .uploader-icon {
-      width: 178px;
-      height: 178px;
+      width: 100%;
+      height: 140px;
       font-size: 28px;
-      line-height: 178px;
+      line-height: 140px;
       color: #8c939d;
       text-align: center;
     }

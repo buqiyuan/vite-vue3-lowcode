@@ -13,7 +13,7 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   right: 0;
   bottom: 0;
   z-index: 20;
-  width: 390px;
+  width: 442px;
   background-color: white;
   transform: translateX(100%);
   box-shadow: $boxShadow;
@@ -79,8 +79,9 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
       }
 
       /*
-       * 标签列固定 160px，大约能放下十二个汉字，避免末尾剩一个字。
-       * 输入框拉满剩下的宽度，左右对齐。开关和取色器靠这一列的右边。
+       * 标签列 140px，大约十一字换行，末尾不会只剩一个字。
+       * 面板比原来宽出同样的宽度，输入框仍保持约 246px，左右对齐。
+       * 开关和取色器靠控件列的右边。
        */
       .el-form {
         width: 100%;
@@ -96,9 +97,9 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
 
       .el-form-item__label {
         box-sizing: border-box;
-        flex: 0 0 160px !important;
-        width: 160px !important;
-        max-width: 160px;
+        flex: 0 0 140px !important;
+        width: 140px !important;
+        max-width: 140px;
         height: auto !important;
         padding: 8px 8px 0 0;
         font-size: 12px;
@@ -119,7 +120,10 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
       }
 
       .el-form-item__content > .el-radio-group {
-        width: 100%;
+        display: inline-flex;
+        flex-wrap: nowrap;
+        width: auto;
+        max-width: 100%;
       }
 
       .el-form-item__content > .el-switch,

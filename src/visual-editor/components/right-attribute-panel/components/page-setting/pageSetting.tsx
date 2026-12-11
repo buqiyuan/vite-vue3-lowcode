@@ -30,7 +30,7 @@ export const PageSetting = defineComponent({
     return () => (
       <>
         <ElForm>
-          <ElFormItem label="缓存页面">
+          <ElFormItem label="路由切换时缓存本页面">
             <ElSwitch v-model={pageConfig.keepAlive} />
           </ElFormItem>
           <ElFormItem label="背景颜色">
