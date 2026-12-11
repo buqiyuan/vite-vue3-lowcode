@@ -17,43 +17,68 @@ body {
 }
 
 /*
- * Element Plus 的 dialog-fade 会让遮罩和对话框一起从透明淡入。
+ * Element Plus 的 dialog-fade / msgbox-fade 会让遮罩和面板一起从透明淡入。
  * 父级 opacity 小于 1 时，白底和按钮也会变透，画布文字就从按钮上读得出来。
- * 这里关掉这层淡入，遮罩和对话框从第一帧起就是最终的样子。
+ * 对话框和 MessageBox（清空页面、Swagger 确认）都从第一帧起保持最终不透明度。
  */
 .el-overlay.dialog-fade-enter-active,
 .el-overlay.dialog-fade-leave-active,
 .el-overlay.dialog-fade-enter-from,
-.el-overlay.dialog-fade-leave-to {
-  animation: none;
-  opacity: 1;
+.el-overlay.dialog-fade-leave-to,
+.el-overlay.fade-in-linear-enter-active,
+.el-overlay.fade-in-linear-leave-active,
+.el-overlay.fade-in-linear-enter-from,
+.el-overlay.fade-in-linear-leave-to {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
 }
 
-.el-overlay .el-overlay-dialog {
+.el-overlay .el-overlay-dialog,
+.el-overlay .el-overlay-message-box,
+.fade-in-linear-enter-active .el-overlay-message-box,
+.fade-in-linear-leave-active .el-overlay-message-box {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
 }
 
-.el-dialog {
+.el-dialog,
+.el-message-box {
   opacity: 1;
-  background-color: var(--el-dialog-bg-color, #fff);
+  background-color: #fff;
 }
 
-/* 选中框和空画布提示会从半透明遮罩里透出来，弹层打开时先藏掉。 */
-body:has(.el-overlay) .canvas-empty {
+/*
+ * 关掉的弹层仍留在 DOM 里，只是 display:none。
+ * :has(.el-overlay) 会把这种关掉的遮罩也算进去，空画布提示就一直隐着。
+ * 只在遮罩真正显示时藏掉选中框和空提示。
+ */
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none'])) .canvas-empty {
   visibility: hidden;
 }
 
-body:has(.el-overlay) .simulator-editor .list-group-item::before,
-body:has(.el-overlay) .simulator-editor .list-group-item::after,
-body:has(.el-overlay) .simulator-editor .inner::before,
-body:has(.el-overlay) .simulator-editor .inner::after {
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item::before,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item::after,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner::before,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner::after {
   content: none !important;
 }
 
-body:has(.el-overlay) .simulator-editor .list-group-item,
-body:has(.el-overlay) .simulator-editor .inner {
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner {
   outline: none !important;
 }
 
