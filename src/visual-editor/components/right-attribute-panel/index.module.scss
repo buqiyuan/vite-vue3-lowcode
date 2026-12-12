@@ -13,7 +13,7 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
   right: 0;
   bottom: 0;
   z-index: 20;
-  width: 442px;
+  width: var(--attr-panel-width, 442px);
   background-color: white;
   transform: translateX(100%);
   box-shadow: $boxShadow;
@@ -135,8 +135,41 @@ $boxShadow: -2px 0 4px 0 rgb(0 0 0 / 10%);
       .el-form-item__content .el-select,
       .el-form-item__content .el-input-number,
       .el-form-item__content .el-cascader,
-      .el-form-item__content .el-textarea {
+      .el-form-item__content .el-textarea,
+      .el-form-item__content .attr-prop-input {
         width: 100%;
+        min-width: 0;
+      }
+
+      /*
+       * 占位比单行宽时，在输入框上叠一层换行文字。
+       * 外框仍是这一列的宽度，不把左右边缘撑开。
+       */
+      .attr-prop-input.is-wrapped {
+        display: grid;
+      }
+
+      .attr-prop-input.is-wrapped > .el-input,
+      .attr-prop-input.is-wrapped > .attr-prop-input__placeholder {
+        grid-area: 1 / 1;
+        min-width: 0;
+      }
+
+      .attr-prop-input.is-wrapped > .el-input,
+      .attr-prop-input.is-wrapped .el-input__wrapper {
+        height: 100%;
+        align-items: flex-start;
+      }
+
+      .attr-prop-input__placeholder {
+        z-index: 1;
+        padding: 5px 11px;
+        font-size: 14px;
+        line-height: 20px;
+        color: var(--el-text-color-placeholder);
+        white-space: normal;
+        overflow-wrap: anywhere;
+        pointer-events: none;
       }
 
       /* 选项编辑和内边距是整行布局，标签不再收进固定列。 */

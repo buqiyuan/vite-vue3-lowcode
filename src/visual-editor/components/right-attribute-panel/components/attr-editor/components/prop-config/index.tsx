@@ -51,6 +51,19 @@ export const PropConfig = defineComponent({
     const resolveBlock = () =>
       findBlockByVid(currentPage.value?.blocks || [], props.block?._vid) ?? props.block;
 
+    /**
+     * 单行输入框内宽大约 224px。占位更长时改成换行显示，避免末尾被省略。
+     * 按 14px 字号粗算：汉字 14px，英文约 8px。
+     */
+    const placeholderNeedsWrap = (text: string) => {
+      let width = 0;
+      for (const ch of text) {
+        const code = ch.codePointAt(0) ?? 0;
+        width += code > 0xff ? 14 : 8;
+      }
+      return width > 220;
+    };
+
     const renderPropItem = (propName: string, propConfig: VisualEditorProps) => {
       const { propObj, prop } = useDotProp(resolveBlock().props, propName);
 
@@ -61,8 +74,13 @@ export const PropConfig = defineComponent({
           if (!Object.is(propObj[prop], undefined) && !Object.is(propObj[prop], null)) {
             propObj[prop] = `${propObj[prop]}`;
           }
+          const placeholder = `${propConfig.tips || propConfig.label || ''}`;
+          const wrap = !propObj[prop] && placeholderNeedsWrap(placeholder);
           return (
-            <ElInput v-model={propObj[prop]} placeholder={propConfig.tips || propConfig.label} />
+            <div class={wrap ? 'attr-prop-input is-wrapped' : 'attr-prop-input'}>
+              <ElInput v-model={propObj[prop]} placeholder={wrap ? '' : placeholder} />
+              {wrap ? <span class="attr-prop-input__placeholder">{placeholder}</span> : null}
+            </div>
           );
         },
         [VisualEditorPropsType.inputNumber]: () => {

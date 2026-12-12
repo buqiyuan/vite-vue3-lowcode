@@ -187,7 +187,8 @@
     width: 100%;
     height: 100%;
     box-sizing: border-box;
-    padding-right: 380px;
+    /* 与属性栏同宽。主区域左右已有 12px 内边距，再留出栏宽后，手机内容中心对齐左栏右缘和属性栏左缘的中点。 */
+    padding-right: var(--attr-panel-width, 442px);
     align-items: center;
     justify-content: center;
 
