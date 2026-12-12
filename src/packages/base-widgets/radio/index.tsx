@@ -23,8 +23,8 @@ export default {
   label: '表单项类型 - 单选框',
   preview: () => (
     <RadioGroup modelValue={'1'} direction={'horizontal'}>
-      <Radio name="1">one</Radio>
-      <Radio name="2">two</Radio>
+      <Radio name="1">胡萝卜</Radio>
+      <Radio name="2">白菜</Radio>
     </RadioGroup>
   ),
   render: ({ styles, block, props }) => {

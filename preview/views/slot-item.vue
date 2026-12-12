@@ -1,102 +1,73 @@
-<!--
- * @Author: 卜启缘
- * @Date: 2021-06-12 22:18:48
- * @LastEditTime: 2021-07-14 10:17:34
- * @LastEditors: 卜启缘
- * @Description:
- * @FilePath: \vite-vue3-lowcode\preview\views\slot-item.vue
--->
 <template>
   <div class="__slot-item">
     <comp-render :element="element" v-on="events">
       <template v-for="(value, key) in element.props?.slots" :key="key" #[key]>
         <template v-for="item in value?.children" :key="item._vid">
-          <slot-item :element="item" :models="models" :actions="actions" />
+          <slot-item :element="item" :models="models" :actions="actions" :blocks="blocks" />
         </template>
       </template>
     </comp-render>
   </div>
 </template>
 
-<script lang="ts">
-  import { defineComponent, onMounted, PropType } from 'vue';
-  import request from '../utils/http/request';
-  import { ContentTypeEnum } from '../utils/http/httpEnum';
+<script lang="ts" setup>
+  import { onMounted } from 'vue';
+  import { showToast } from 'vant';
+  import { useRouter } from 'vue-router';
   import CompRender from './comp-render';
+  import request from '../utils/http/request';
   import type {
-    VisualEditorBlockData,
+    Action,
     VisualEditorActions,
+    VisualEditorBlockData,
     VisualEditorModel,
-    FetchApiItem,
   } from '@/visual-editor/visual-editor.utils';
   import { useAnimate } from '@/hooks/useAnimate';
+  import { slotChildrenOf } from '@/visual-editor/runtime/block-tree';
+  import { runActionHandles } from '@/visual-editor/runtime/actions';
 
-  export default defineComponent({
-    name: 'SlotItem',
-    components: { CompRender },
-    props: {
-      element: {
-        type: [Object] as PropType<VisualEditorBlockData>,
-        default: () => ({}),
-      },
-      actions: {
-        type: Object as PropType<VisualEditorActions>,
-        default: () => ({}),
-      },
-      models: {
-        type: Object as PropType<VisualEditorModel[]>,
-        default: () => ({}),
-      },
-    },
-    setup(props) {
-      // TODO 生成组件事件
-      const events = props.element.actions.reduce((prev, curr) => {
-        prev[curr.event] = async () => {
-          for (const handle of curr.handle) {
-            const [scopeType, actionType, handleKey] = handle.link;
-            if (scopeType === 'global') {
-              const apis: FetchApiItem[] = props.actions[actionType].apis;
-              // const { data, options } = apis.find((item) => item.key == handleKey)!;
-              const { options } = apis.find((item) => item.key == handleKey)!;
-              // const pramsObj = {};
-              await request({
-                ...options,
-                headers: {
-                  'Content-Type': ContentTypeEnum[options.contentType],
-                },
-                data: {
-                  username: 'admin',
-                  password: '123456',
-                },
-              });
-            } else if (scopeType === 'component') {
-              console.log('scopeType', scopeType);
-            }
-          }
-        };
-        return prev;
-      }, {});
+  defineOptions({ name: 'SlotItem' });
 
-      onMounted(() => {
-        const animations = props.element.animations;
-        if (animations?.length) {
-          let animateEl =
-            (window.$$refs[props.element._vid]?.$el as HTMLElement) ??
-            (window.$$refs[props.element._vid] as HTMLElement);
+  const props = defineProps<{
+    element: VisualEditorBlockData;
+    actions: VisualEditorActions;
+    models: VisualEditorModel[];
+    blocks: VisualEditorBlockData[];
+  }>();
 
-          animateEl = animateEl?.closest('.__slot-item')?.firstChild as HTMLElement;
+  const router = useRouter();
 
-          if (animateEl) {
-            useAnimate(animateEl, animations);
-          }
-        }
-      });
+  const collectActions = (blocks: VisualEditorBlockData[] = [], bucket: Action[] = []) => {
+    blocks.forEach((block) => {
+      bucket.push(...(block.actions || []));
+      slotChildrenOf(block).forEach((children) => collectActions(children, bucket));
+    });
+    return bucket;
+  };
 
-      return {
-        events,
-      };
-    },
+  const events = Object.fromEntries(
+    (props.element.actions || []).map((action) => [
+      action.event,
+      () =>
+        runActionHandles(action.handle, {
+          actions: props.actions,
+          models: props.models,
+          request: (config) => request(config),
+          toast: (message) => showToast(message),
+          navigate: (path) => router.push(path),
+          pagePath: router.currentRoute.value.path,
+          componentActions: collectActions(props.blocks),
+        }),
+    ]),
+  );
+
+  onMounted(() => {
+    const animations = props.element.animations;
+    if (!animations?.length) return;
+    let animateEl =
+      (window.$$refs[props.element._vid]?.$el as HTMLElement) ??
+      (window.$$refs[props.element._vid] as HTMLElement);
+    animateEl = animateEl?.closest('.__slot-item')?.firstChild as HTMLElement;
+    if (animateEl) useAnimate(animateEl, animations);
   });
 </script>
-
-<style scoped></style>

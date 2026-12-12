@@ -6,7 +6,7 @@
  * @Description: 表单项类型 - 选择器
  * @FilePath: \vite-vue3-lowcode\src\packages\base-widgets\picker\index.tsx
  */
-import { reactive, useAttrs } from 'vue';
+import { reactive } from 'vue';
 import { Field, Popup, Picker } from 'vant';
 import { createFieldProps } from './createFieldProps';
 import type { VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
@@ -25,56 +25,44 @@ export default {
   render: ({ styles, block, props }) => {
     const { registerRef } = useGlobalProperties();
 
-    const attrs = useAttrs();
-
     const state = reactive({
       showPicker: false,
       text: '',
-      defaultIndex: 0,
+      values: [] as string[],
     });
     const customFieldName = {
       text: 'label',
       value: 'value',
     };
 
-    const onConfirm = (value) => {
-      props.modelValue = value.value;
-      state.text = value[props.valueKey || 'text'];
+    const onConfirm = ({ selectedOptions }) => {
+      const option = selectedOptions?.[0];
+      props.modelValue = option?.value ?? '';
+      state.text = option?.label ?? option?.text ?? '';
       state.showPicker = false;
-      console.log(props);
     };
 
     return () => {
-      if (props.modelValue) {
-        state.defaultIndex = props.columns?.findIndex((item) => item.value == props.modelValue);
-        state.text = props.columns[state.defaultIndex]?.label;
+      if (props.modelValue && !state.text) {
+        state.text = props.columns?.find((item) => item.value == props.modelValue)?.label ?? '';
+        state.values = props.modelValue ? [String(props.modelValue)] : [];
       }
 
       return (
         <div style={styles}>
           <Field
-            v-model={props.modelValue}
+            modelValue={state.text || props.modelValue}
             {...props}
             readonly
-            clickable
+            is-link
             onClick={() => (state.showPicker = true)}
             name={Array.isArray(props.name) ? [...props.name].pop() : props.name}
-          >
-            {{
-              input: () =>
-                state.text?.trim() == '' ? (
-                  <span class={'placeholder'}>{props.placeholder}</span>
-                ) : (
-                  state.text
-                ),
-            }}
-          </Field>
-          <Popup v-model={[state.showPicker, 'show']} position={'bottom'}>
+          />
+          <Popup v-model:show={state.showPicker} position={'bottom'} teleport="body">
             <Picker
               ref={(el) => registerRef(el, block._vid)}
-              {...props}
-              {...attrs}
-              defaultIndex={state.defaultIndex}
+              columns={props.columns}
+              v-model={state.values}
               columnsFieldNames={customFieldName}
               onConfirm={onConfirm}
               onCancel={() => (state.showPicker = false)}

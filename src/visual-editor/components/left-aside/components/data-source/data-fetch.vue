@@ -16,6 +16,9 @@
       </template>
     </el-popconfirm>
   </div>
+  <p v-if="!apis.length" class="empty-tip">
+    还没有数据接口。可以手动添加，或从 Swagger / OpenAPI 导入。已有接口时，导入不会直接清掉它们。
+  </p>
   <el-collapse v-model="state.activeNames" v-infinite-scroll="() => {}">
     <template v-for="item in apis" :key="item.key">
       <el-collapse-item :title="item.name" :name="item.key">
@@ -60,7 +63,6 @@
     ElMessage,
     ElCascader,
     ElIcon,
-    ExpandTrigger,
   } from 'element-plus';
   import { cloneDeep } from 'lodash-es';
   import { Delete, Edit } from '@element-plus/icons-vue';
@@ -171,7 +173,7 @@
                 children: 'entitys',
                 label: 'name',
                 value: 'key',
-                expandTrigger: ExpandTrigger.HOVER,
+                expandTrigger: 'hover',
               }}
               placeholder="请选择绑定的请求数据"
               onChange={handleBindChange}
@@ -185,7 +187,7 @@
                 children: 'entitys',
                 label: 'name',
                 value: 'key',
-                expandTrigger: ExpandTrigger.HOVER,
+                expandTrigger: 'hover',
               }}
               placeholder="请选择绑定的响应数据"
               onChange={handleBindChange}
@@ -210,7 +212,6 @@
             } else {
               reject();
               console.log('error submit!!');
-              return false;
             }
           });
         });
@@ -230,6 +231,13 @@
 </script>
 
 <style lang="scss" scoped>
+  .empty-tip {
+    margin: 4px 8px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #3f4854;
+  }
+
   .low-model-item {
     overflow: auto;
 

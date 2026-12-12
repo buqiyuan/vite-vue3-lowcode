@@ -53,6 +53,8 @@
 
   .layout-container {
     height: calc(100vh - 80px);
+    /* 属性栏宽度。画布右侧预留用同一个值，手机才能落在左栏和属性栏正中。 */
+    --attr-panel-width: 442px;
   }
 
   .el-main {

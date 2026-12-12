@@ -12,40 +12,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       # 设置服务器时区为东八区
       - name: Set time zone
         run: sudo timedatectl set-timezone 'Asia/Shanghai'
 
-      - name: Setup node
-        uses: actions/setup-node@v3
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.21.2
         with:
-          node-version: '16'
-          registry-url: https://registry.npmjs.com/
+          node-version: '22'
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v2
-        with:
-          version: latest
+      - name: Check
+        run: vp check
 
-      - name: Cache ~/.pnpm-store
-        uses: actions/cache@v3
-        env:
-          cache-name: cache-pnpm-store
-        with:
-          path: ~/.pnpm-store
-          key: ${{ runner.os }}-preview-${{ env.cache-name }}-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-preview-${{ env.cache-name }}-
-            ${{ runner.os }}-preview-
-            ${{ runner.os }}-
-
-      - name: Install dependencies
-        run: pnpm i --frozen-lockfile
+      - name: Test
+        run: vp test
 
       - name: Build
-        run: pnpm build
+        run: vp build
         env:
           FORCE_COLOR: 2
 

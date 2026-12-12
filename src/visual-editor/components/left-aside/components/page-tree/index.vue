@@ -41,13 +41,14 @@
 </template>
 
 <script lang="tsx" setup>
-  import { ref, computed } from 'vue';
+  import { ref, computed, watch } from 'vue';
   import { useRouter, useRoute } from 'vue-router';
   import { ElMessage, ElForm, ElFormItem, ElInput } from 'element-plus';
   import { Tickets, Plus, MoreFilled, Edit, Delete, Link } from '@element-plus/icons-vue';
   import type { VisualEditorPage } from '@/visual-editor/visual-editor.utils';
   import { useModal } from '@/visual-editor/hooks/useModal';
   import { useVisualData, createNewPage } from '@/visual-editor/hooks/useVisualData';
+  import { normalizePagePath } from '@/visual-editor/runtime/pages';
 
   defineOptions({
     name: 'PageTree',
@@ -73,6 +74,12 @@
     label: 'title',
   });
   const currentNodeKey = ref(route.path);
+  watch(
+    () => route.path,
+    (path) => {
+      currentNodeKey.value = path;
+    },
+  );
   // 当前要增加或修改的页面
   const operatePageData = ref<VisualEditorPage | null>(null);
   // 增改页面表单数据
@@ -120,7 +127,9 @@
             if (valid) {
               const { title, path } = form.value;
               if ([title.trim(), path.trim()].includes('')) {
-                return ElMessage.error('标题或路径不能为空！');
+                ElMessage.error('标题或路径不能为空！');
+                reject();
+                return;
               }
               if (operatePageData.value) {
                 updatePage({
@@ -131,13 +140,20 @@
                 await router.replace(path);
                 currentNodeKey.value = path;
               } else {
-                incrementPage(path, createNewPage({ title }));
+                const nextPath = normalizePagePath(path);
+                if (jsonData.pages[nextPath]) {
+                  ElMessage.error('这个路径已经有页面了');
+                  reject();
+                  return;
+                }
+                const created = incrementPage(nextPath, createNewPage({ title, path: nextPath }));
+                await router.push(created || nextPath);
+                currentNodeKey.value = created || nextPath;
               }
               resolve(true);
             } else {
               console.log('error submit!!');
               reject();
-              return false;
             }
           });
         });

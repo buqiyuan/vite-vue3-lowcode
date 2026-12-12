@@ -7,7 +7,8 @@
  * @FilePath: /vite-vue3-lowcode/src/visual-editor/components/left-aside/index.vue
 -->
 <template>
-  <el-tabs v-model="activeName" tab-position="left" class="left-aside">
+  <div v-if="!tabs.length" class="aside-empty">左侧面板没有加载出来</div>
+  <el-tabs v-else v-model="activeName" tab-position="left" class="left-aside">
     <template v-for="tabItem in tabs" :key="tabItem.name">
       <el-tab-pane :name="tabItem.name" lazy>
         <template #label>
@@ -26,24 +27,34 @@
   /**
    * @description 左侧边栏
    */
-  import { ref } from 'vue';
+  import { ref, watch } from 'vue';
+  import { asideTabRequest, buildAsideTabs, initialAsideTab } from './aside-tabs';
   import components from './components';
 
   defineOptions({
     name: 'LeftAside',
   });
 
-  const tabs = Object.entries(components)
-    .map(([name, component]) => {
-      const { label, icon, order } = component;
-      return { label, icon, name, order, comp: component };
-    })
-    .sort((a, b) => a.order - b.order);
+  const tabs = buildAsideTabs(components);
+  const activeName = ref(initialAsideTab(tabs));
 
-  const activeName = ref(tabs[0].name);
+  watch(
+    () => asideTabRequest.value.seq,
+    () => {
+      const name = asideTabRequest.value.name;
+      if (name && tabs.some((tab) => tab.name === name)) activeName.value = name;
+    },
+  );
 </script>
 
 <style lang="scss" scoped>
+  .aside-empty {
+    padding: 16px 12px;
+    color: #909399;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
   .left-aside {
     height: 100%;
     contain: layout;
@@ -56,7 +67,10 @@
         padding: 20px 16px;
 
         .tab-item {
-          @apply flex flex-col items-center justify-center;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
 
           [class^='el-icon-'] {
             font-size: 20px;

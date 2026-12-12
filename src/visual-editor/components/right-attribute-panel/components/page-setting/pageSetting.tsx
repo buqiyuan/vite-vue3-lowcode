@@ -37,17 +37,19 @@ export const PageSetting = defineComponent({
             <ElColorPicker v-model={pageConfig.bgColor} />
           </ElFormItem>
           <ElFormItem label="背景图片">
-            <ElInput v-model={pageConfig.bgImage} placeholder={'图片地址'} clearable />
+            <div class={styles.bgField}>
+              <ElInput v-model={pageConfig.bgImage} placeholder={'图片地址'} clearable />
+              <ElUpload action={''} beforeUpload={beforeUpload} class={styles.upload}>
+                {pageConfig.bgImage ? (
+                  <img src={pageConfig.bgImage} />
+                ) : (
+                  <el-icon class="uploader-icon">
+                    <Plus />
+                  </el-icon>
+                )}
+              </ElUpload>
+            </div>
           </ElFormItem>
-          <ElUpload action={''} beforeUpload={beforeUpload} class={styles.upload}>
-            {pageConfig.bgImage ? (
-              <img src={pageConfig.bgImage} />
-            ) : (
-              <el-icon class="uploader-icon">
-                <Plus />
-              </el-icon>
-            )}
-          </ElUpload>
         </ElForm>
       </>
     );

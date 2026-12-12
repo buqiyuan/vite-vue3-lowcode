@@ -16,6 +16,10 @@
       </template>
     </el-popconfirm>
   </div>
+  <p v-if="!models.length" class="empty-tip">
+    还没有数据模型。可以手动添加，或导入 Swagger 2.0 / OpenAPI 3 的
+    JSON。导入前如果已经有模型，会先问你要不要保留。
+  </p>
   <el-collapse v-model="state.activeNames" v-infinite-scroll="() => {}">
     <template v-for="item in models" :key="item.key">
       <el-collapse-item :title="item.name" :name="item.key">
@@ -80,7 +84,7 @@
   /**
    * @description 模型集合
    */
-  const models = computed(() => cloneDeep(jsonData.models));
+  const models = computed(() => cloneDeep(jsonData.models) as VisualEditorModel[]);
 
   /**
    * @description 是否处于编辑状态
@@ -225,7 +229,6 @@
             } else {
               reject();
               console.log('error submit!!');
-              return false;
             }
           });
         });
@@ -244,6 +247,13 @@
 </script>
 
 <style lang="scss" scoped>
+  .empty-tip {
+    margin: 4px 8px 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #3f4854;
+  }
+
   .low-model-item {
     overflow: auto;
 

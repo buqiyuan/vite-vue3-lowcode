@@ -1,7 +1,7 @@
 declare module '*.vue' {
-  import { DefineComponent } from 'vue';
-  const Component: DefineComponent<{}, {}, any>;
-  export default Component;
+  import type { DefineComponent } from 'vue';
+  const component: DefineComponent<Record<string, any>, Record<string, any>, any>;
+  export default component;
 }
 
 declare module 'mitt' {

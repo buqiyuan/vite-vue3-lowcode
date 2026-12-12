@@ -1,21 +1,24 @@
-// https://github.com/vitejs/vite/discussions/1791#discussioncomment-321046
+import editorWorker from 'monaco-editor/editor/editor.worker.js?worker';
+import jsonWorker from 'monaco-editor/language/json/json.worker.js?worker';
+import cssWorker from 'monaco-editor/language/css/css.worker.js?worker';
+import * as Monaco from 'monaco-editor/editor/editor.api';
+import 'monaco-editor/language/json/monaco.contribution';
 
-import * as Monaco from 'monaco-editor';
-// import editorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
-import jsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
-import cssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
-// import htmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker'
-// import tsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker'
-
-const global: any = globalThis || window;
+/**
+ * 只挂编辑器内核和 JSON 语言，避免把 Monaco 全量语言包打进页面。
+ * 这是编辑器内存占用过高的主要来源。
+ */
+const global = globalThis as typeof globalThis & {
+  MonacoEnvironment?: {
+    getWorker: (workerId: string, label: string) => Worker;
+  };
+};
 
 global.MonacoEnvironment = {
-  getWorker(_: string, label: string) {
+  getWorker(_workerId: string, label: string) {
     if (label === 'json') return new jsonWorker();
     if (label === 'css' || label === 'scss' || label === 'less') return new cssWorker();
-    // if (label === 'html' || label === 'handlebars' || label === 'razor') return new htmlWorker()
-    // if (label === 'typescript' || label === 'javascript') return new tsWorker()
-    // return new editorWorker()
+    return new editorWorker();
   },
 };
 

@@ -5,14 +5,18 @@
     }
 
     .animate-item {
-      @apply flex items-center justify-center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
 
       height: 50px;
       padding: 6px;
       font-size: 12px;
       background-color: #eee;
       border-radius: 3px;
-      transition: background-color 0.2s, color 0.2s;
+      transition:
+        background-color 0.2s,
+        color 0.2s;
 
       &:hover {
         color: white;
@@ -26,7 +30,9 @@
       font-size: 14px;
 
       .title {
-        font-family: PingFangSC-Semibold, PingFang SC;
+        font-family:
+          PingFangSC-Semibold,
+          PingFang SC;
         font-size: 14px;
         font-weight: 600;
         color: #333;

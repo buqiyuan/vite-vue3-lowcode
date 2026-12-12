@@ -1,5 +1,5 @@
-import { useAttrs, reactive } from 'vue';
-import { Field, Popup, DatetimePicker } from 'vant';
+import { reactive } from 'vue';
+import { DatePicker, Field, PickerGroup, Popup, TimePicker } from 'vant';
 import dayjs from 'dayjs';
 import { createFieldProps } from './createFieldProps';
 import type { VisualEditorComponent } from '@/visual-editor/visual-editor.utils';
@@ -11,14 +11,45 @@ import {
   createEditorSelectProp,
   createEditorSwitchProp,
 } from '@/visual-editor/visual-editor.props';
-import { isDate } from '@/visual-editor/utils/is';
 
-const dateType = {
-  'month-day': 'MM-DD',
-  'year-month': 'YYYY-MM',
-  date: 'YYYY-MM-DD',
-  datehour: 'YYYY-MM-DD HH',
-  datetime: 'YYYY-MM-DD HH:mm:ss',
+type PickerType = 'date' | 'datetime' | 'year-month' | 'month-day' | 'datehour';
+
+const columnsTypeOf = (type: PickerType) => {
+  if (type === 'year-month') return ['year', 'month'] as const;
+  if (type === 'month-day') return ['month', 'day'] as const;
+  return ['year', 'month', 'day'] as const;
+};
+
+/** 把已保存的字符串还原成 Vant 4 选择器使用的分段值。 */
+const toDateParts = (value: string | undefined, type: PickerType) => {
+  const parsed = value ? dayjs(value) : dayjs();
+  const current = parsed.isValid() ? parsed : dayjs();
+  if (type === 'year-month') return [current.format('YYYY'), current.format('MM')];
+  if (type === 'month-day') return [current.format('MM'), current.format('DD')];
+  return [current.format('YYYY'), current.format('MM'), current.format('DD')];
+};
+
+const toTimeParts = (value: string | undefined) => {
+  const parsed = value ? dayjs(value) : dayjs();
+  const current = parsed.isValid() ? parsed : dayjs();
+  return [current.format('HH'), current.format('mm'), current.format('ss')];
+};
+
+const formatPicked = (
+  type: PickerType,
+  dateParts: string[],
+  timeParts: string[],
+  customFormat?: string,
+) => {
+  let text = '';
+  if (type === 'year-month' || type === 'month-day') text = dateParts.join('-');
+  else if (type === 'date') text = dateParts.join('-');
+  else if (type === 'datehour') text = `${dateParts.join('-')} ${timeParts[0] || '00'}`;
+  else text = `${dateParts.join('-')} ${timeParts.join(':')}`;
+
+  if (!customFormat) return text;
+  const parsed = dayjs(text);
+  return parsed.isValid() ? parsed.format(customFormat) : text;
 };
 
 export default {
@@ -28,55 +59,81 @@ export default {
   preview: () => <Field name="datetimePicker" label="时间选择器" placeholder={'点击选择'}></Field>,
   render: ({ styles, block, props }) => {
     const { registerRef } = useGlobalProperties();
-
-    const attrs = useAttrs();
-
     const state = reactive({
       showPicker: false,
-      text: '',
-      currentDate: new Date(),
+      date: toDateParts(props.modelValue, props.type),
+      time: toTimeParts(props.modelValue),
     });
 
-    const onConfirm = (value) => {
-      const date = isDate(value)
-        ? dayjs(value).format(props.format || dateType[props.type])
-        : value;
-      props.modelValue = date;
-      state.text = date;
-      state.showPicker = false;
-      console.log(props);
+    const openPicker = () => {
+      const type = (props.type || 'datetime') as PickerType;
+      state.date = toDateParts(props.modelValue, type);
+      state.time = toTimeParts(props.modelValue);
+      state.showPicker = true;
     };
 
-    return () => (
-      <div style={styles}>
-        <Field
-          v-model={props.modelValue}
-          {...props}
-          readonly
-          clickable
-          onClick={() => (state.showPicker = true)}
-          name={Array.isArray(props.name) ? [...props.name].pop() : props.name}
-          v-slots={{
-            input: () =>
-              state.text?.trim() == '' ? (
-                <span class={'placeholder'}>{props.placeholder}</span>
-              ) : (
-                state.text
-              ),
-          }}
-        />
-        <Popup v-model={[state.showPicker, 'show']} position={'bottom'} teleport="body">
-          <DatetimePicker
-            ref={(el) => registerRef(el, block._vid)}
+    const applyValue = () => {
+      const type = (props.type || 'datetime') as PickerType;
+      props.modelValue = formatPicked(type, state.date, state.time, props.format);
+      state.showPicker = false;
+    };
+
+    return () => {
+      const type = (props.type || 'datetime') as PickerType;
+      const withTime = type === 'datetime' || type === 'datehour';
+      const pickerProps = {
+        title: props.title,
+        loading: props.loading,
+        'confirm-button-text': props.confirmButtonText,
+        'cancel-button-text': props.cancelButtonText,
+        'swipe-duration': Number(props.swipeDuration) || 1000,
+        'visible-option-num': Number(props.visibleItemCount) || 6,
+      };
+
+      return (
+        <div style={styles}>
+          <Field
+            v-model={props.modelValue}
             {...props}
-            {...attrs}
-            v-model={state.currentDate}
-            onConfirm={onConfirm}
-            onCancel={() => (state.showPicker = false)}
+            readonly
+            is-link
+            onClick={openPicker}
+            name={Array.isArray(props.name) ? [...props.name].pop() : props.name}
           />
-        </Popup>
-      </div>
-    );
+          <Popup v-model:show={state.showPicker} position={'bottom'} teleport="body">
+            {withTime ? (
+              <PickerGroup
+                title={props.title || '选择时间'}
+                tabs={type === 'datehour' ? ['选择日期', '选择小时'] : ['选择日期', '选择时间']}
+                onConfirm={applyValue}
+                onCancel={() => (state.showPicker = false)}
+              >
+                <DatePicker
+                  ref={(el) => registerRef(el, block._vid)}
+                  v-model={state.date}
+                  columns-type={[...columnsTypeOf(type)]}
+                  {...pickerProps}
+                />
+                <TimePicker
+                  v-model={state.time}
+                  columns-type={type === 'datehour' ? ['hour'] : ['hour', 'minute', 'second']}
+                  {...pickerProps}
+                />
+              </PickerGroup>
+            ) : (
+              <DatePicker
+                ref={(el) => registerRef(el, block._vid)}
+                v-model={state.date}
+                columns-type={[...columnsTypeOf(type)]}
+                {...pickerProps}
+                onConfirm={applyValue}
+                onCancel={() => (state.showPicker = false)}
+              />
+            )}
+          </Popup>
+        </div>
+      );
+    };
   },
   props: {
     modelValue: createEditorInputProp({ label: '默认值' }),
@@ -86,26 +143,11 @@ export default {
     type: createEditorSelectProp({
       label: '时间类型',
       options: [
-        {
-          label: 'date',
-          value: 'date',
-        },
-        {
-          label: 'datetime',
-          value: 'datetime',
-        },
-        {
-          label: 'year-month',
-          value: 'year-month',
-        },
-        {
-          label: 'month-day',
-          value: 'month-day',
-        },
-        {
-          label: 'datehour',
-          value: 'datehour',
-        },
+        { label: 'date', value: 'date' },
+        { label: 'datetime', value: 'datetime' },
+        { label: 'year-month', value: 'year-month' },
+        { label: 'month-day', value: 'month-day' },
+        { label: 'datehour', value: 'datehour' },
       ],
       defaultValue: 'datetime',
     }),
@@ -115,19 +157,8 @@ export default {
       defaultValue: '',
     }),
     cancelButtonText: createEditorInputProp({ label: '取消按钮文字' }),
-    columnsOrder: createEditorInputProp({
-      label: '自定义列排序数组',
-      tips: '可选值为：year、month、day、hour、minute，传多个值以英文逗号隔开',
-    }),
     confirmButtonText: createEditorInputProp({ label: '确认按钮文字' }),
-    filter: createEditorInputProp({ label: '选项过滤函数' }),
-    formatter: createEditorInputProp({ label: '选项格式化函数' }),
-    itemHeight: createEditorInputProp({
-      label: '选项高度',
-      tips: '支持 px vw vh rem 单位，默认 px',
-    }),
     loading: createEditorSwitchProp({ label: '是否显示加载状态' }),
-    showToolbar: createEditorSwitchProp({ label: '是否显示顶部栏' }),
     swipeDuration: createEditorInputProp({ label: '快速滑动时惯性滚动的时长，单位ms' }),
     visibleItemCount: createEditorInputNumberProp({ label: '可见的选项个数', defaultValue: 6 }),
     placeholder: createEditorInputProp({ label: '占位符', defaultValue: '请选择' }),

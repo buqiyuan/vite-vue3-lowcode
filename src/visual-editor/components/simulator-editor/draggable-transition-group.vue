@@ -9,10 +9,14 @@
       name: !isDrag ? 'flip-list' : null,
     }"
     :group="group"
+    :clone="clone"
+    :sort="sort"
+    :force-fallback="forceFallback"
     v-bind="{ ...dragOptions, ...$attrs }"
     :item-key="itemKey"
-    @start="isDrag = true"
-    @end="isDrag = false"
+    @change="onChange"
+    @start="onDragStart"
+    @end="onDragEnd"
   >
     <template #item="item">
       <div :class="{ 'item-drag': item.element.draggable }" :data-el="item.element.draggable">
@@ -33,13 +37,14 @@
   import { computed } from 'vue';
   import draggable from 'vuedraggable';
   import { useVModel } from '@vueuse/core';
+  import { beginEditorDrag, endEditorDrag } from './drag-session';
 
   defineOptions({
     name: 'DraggableTransitionGroup',
   });
 
   const props = defineProps({
-    moduleValue: {
+    modelValue: {
       type: Array,
       default: () => [],
     },
@@ -55,12 +60,32 @@
       type: Object,
       default: () => ({ name: 'components' }),
     },
+    clone: Function,
+    sort: {
+      type: Boolean,
+      default: undefined,
+    },
+    forceFallback: {
+      type: Boolean,
+      default: undefined,
+    },
     fallbackClass: String,
+    onChange: Function,
   });
-  const emit = defineEmits(['update:moduleValue', 'update:drag']);
+  const emit = defineEmits(['update:modelValue', 'update:drag', 'change']);
 
-  const list = useVModel(props, 'moduleValue', emit);
+  const list = useVModel(props, 'modelValue', emit);
   const isDrag = useVModel(props, 'drag', emit);
+
+  /** 面板拖拽不会触发画布槽位自己的 start，所以另外记一份全局拖拽态。 */
+  const onDragStart = () => {
+    isDrag.value = true;
+    beginEditorDrag();
+  };
+  const onDragEnd = () => {
+    isDrag.value = false;
+    endEditorDrag();
+  };
 
   const dragOptions = computed(() => ({
     animation: 200,

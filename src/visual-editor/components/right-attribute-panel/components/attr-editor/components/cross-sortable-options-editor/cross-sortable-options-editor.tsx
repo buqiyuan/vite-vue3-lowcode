@@ -151,18 +151,22 @@ export const CrossSortableOptionsEditor = defineComponent({
                     ></ElInput>
                   )}
                   <div class={'flex flex-col'}>
-                    <ElIcon
+                    <span
                       class="hover:text-blue-400 cursor-pointer"
                       onClick={() => incrementOption(index)}
                     >
-                      <CirclePlus></CirclePlus>
-                    </ElIcon>
-                    <ElIcon
+                      <ElIcon>
+                        <CirclePlus></CirclePlus>
+                      </ElIcon>
+                    </span>
+                    <span
                       class="hover:text-red-500 cursor-pointer"
                       onClick={() => state.list.splice(index, 1)}
                     >
-                      <Remove></Remove>
-                    </ElIcon>
+                      <ElIcon>
+                        <Remove></Remove>
+                      </ElIcon>
+                    </span>
                   </div>
                 </div>
               ),

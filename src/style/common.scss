@@ -1,5 +1,121 @@
+/*
+ * Windi 的 preflight 会给所有元素设 border-box。
+ * Uno 没带上这层，width: 100% 再加 padding 会把盒子撑出窗口，
+ * 手机画布的居中就按一个过宽的容器来算，整块偏右。
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   overflow: hidden;
+}
+
+/*
+ * 画布里的固定导航、选中框会带上自己的 z-index。
+ * 不把整个编辑器收成一层，这些元素会从 #app 里冒出来，盖住弹窗和遮罩。
+ */
+#app {
+  position: relative;
+  z-index: 0;
+}
+
+/* 成功提示默认贴在页面最上方，会挡住顶栏的撤销。不让它截获点击。 */
+.el-message {
+  pointer-events: none;
+}
+
+/*
+ * Element Plus 的 dialog-fade / msgbox-fade 会让遮罩和面板一起从透明淡入。
+ * 父级 opacity 小于 1 时，白底和按钮也会变透，画布文字就从按钮上读得出来。
+ * 对话框和 MessageBox（清空页面、Swagger 确认）都从第一帧起保持最终不透明度。
+ */
+.el-overlay.dialog-fade-enter-active,
+.el-overlay.dialog-fade-leave-active,
+.el-overlay.dialog-fade-enter-from,
+.el-overlay.dialog-fade-leave-to,
+.el-overlay.fade-in-linear-enter-active,
+.el-overlay.fade-in-linear-leave-active,
+.el-overlay.fade-in-linear-enter-from,
+.el-overlay.fade-in-linear-leave-to {
+  animation: none !important;
+  transition: none !important;
+  opacity: 1 !important;
+}
+
+.el-overlay .el-overlay-dialog,
+.el-overlay .el-overlay-message-box,
+.fade-in-linear-enter-active .el-overlay-message-box,
+.fade-in-linear-leave-active .el-overlay-message-box {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.el-dialog,
+.el-message-box {
+  opacity: 1;
+  background-color: #fff;
+}
+
+/*
+ * 关掉的弹层仍留在 DOM 里，只是 display:none。
+ * :has(.el-overlay) 会把这种关掉的遮罩也算进去，空画布提示就一直隐着。
+ * 只在遮罩真正显示时藏掉选中框和空提示。
+ */
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none'])) .canvas-empty {
+  visibility: hidden;
+}
+
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item::before,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item::after,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner::before,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner::after {
+  content: none !important;
+}
+
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .list-group-item,
+body:has(.el-overlay:not([style*='display: none']):not([style*='display:none']))
+  .simulator-editor
+  .inner {
+  outline: none !important;
+}
+
+.swagger-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.swagger-file-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: #303133;
+  cursor: pointer;
+  background: #fff;
+  border: 1px solid #dcdfe6;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar {

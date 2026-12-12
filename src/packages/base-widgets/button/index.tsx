@@ -11,23 +11,28 @@ export default {
   key: 'button',
   moduleName: 'baseWidgets',
   label: '按钮',
-  preview: () => <Button type={'primary'}>按钮</Button>,
+  preview: () => <Button type={'default'}>按钮</Button>,
   render: ({ props, block, styles }) => {
     const { registerRef } = useGlobalProperties();
 
-    return () => (
-      <div style={styles}>
-        <Button ref={(el) => registerRef(el, block._vid)} {...props}></Button>
-      </div>
-    );
+    return () => {
+      const { text, ...rest } = props;
+      return (
+        <div style={styles}>
+          <Button ref={(el) => registerRef(el, block._vid)} {...rest}>
+            {text}
+          </Button>
+        </div>
+      );
+    };
   },
   resize: {
     height: true,
     width: true,
   },
   events: [
-    { label: '点击按钮，且按钮状态不为加载或禁用时触发', value: 'click' },
-    { label: '开始触摸按钮时触发', value: 'touchstart' },
+    { label: '点击', value: 'click' },
+    { label: '触摸开始', value: 'touchstart' },
   ],
   props: {
     text: createEditorInputProp({ label: '按钮文字', defaultValue: '按钮' }),
@@ -80,7 +85,7 @@ export default {
       defaultValue: 'normal',
     }),
     'native-type': createEditorSelectProp({
-      label: '原生button的type属性',
+      label: '原生类型',
       options: [
         { label: '普通button', value: 'button' },
         {
@@ -96,18 +101,18 @@ export default {
     }),
     to: createEditorInputProp({ label: '路由跳转' }),
     url: createEditorInputProp({ label: '跳转链接' }),
-    plain: createEditorSwitchProp({ label: '是否为朴素按钮' }),
-    replace: createEditorSwitchProp({ label: '是否在跳转时替换当前页面历史' }),
-    round: createEditorSwitchProp({ label: '是否为圆形按钮' }),
-    square: createEditorSwitchProp({ label: '是否为方形按钮' }),
-    block: createEditorSwitchProp({ label: '是否为块级元素', defaultValue: false }),
+    plain: createEditorSwitchProp({ label: '朴素' }),
+    replace: createEditorSwitchProp({ label: '替换历史' }),
+    round: createEditorSwitchProp({ label: '圆形' }),
+    square: createEditorSwitchProp({ label: '方形' }),
+    block: createEditorSwitchProp({ label: '块级', defaultValue: false }),
     color: createEditorInputProp({
       label: '按钮颜色',
       tips: '按钮颜色，支持传入 linear-gradient 渐变色',
     }),
-    disabled: createEditorSwitchProp({ label: '是否禁用按钮' }),
-    hairline: createEditorSwitchProp({ label: '是否使用 0.5px 边框' }),
-    icon: createEditorInputProp({ label: '左侧图标名称或图片链接' }),
+    disabled: createEditorSwitchProp({ label: '禁用' }),
+    hairline: createEditorSwitchProp({ label: '细边框' }),
+    icon: createEditorInputProp({ label: '图标' }),
     'icon-position': createEditorSelectProp({
       label: '图标展示位置',
       options: [
@@ -125,7 +130,7 @@ export default {
       label: '图标类名前缀',
       tips: '图标类名前缀，同 Icon 组件的 class-prefix 属性',
     }),
-    loading: createEditorSwitchProp({ label: '是否显示为加载状态' }),
+    loading: createEditorSwitchProp({ label: '加载中' }),
     'loading-size': createEditorInputProp({ label: '加载图标大小' }),
     'loading-text': createEditorInputProp({ label: '加载状态提示文字' }),
     'loading-type': createEditorSelectProp({

@@ -3,9 +3,10 @@
     v-model="slotChildren"
     v-model:drag="isDrag"
     class="inner-draggable"
-    :class="{ slot: !slotChildren?.length }"
+    :class="{ slot: !slotChildren?.length, isDrag: isDrag || editorDragging }"
     draggable=".item-drag"
-    :data-slot="`插槽（${slotKey}）\n 拖拽组件到此处`"
+    :empty-insert-threshold="72"
+    data-slot="拖拽组件到此处"
   >
     <template #item="{ element: innerElement }">
       <div
@@ -51,6 +52,7 @@
   import { PropType } from 'vue';
   import { useVModel } from '@vueuse/core';
   import DraggableTransitionGroup from './draggable-transition-group.vue';
+  import { editorDragging } from './drag-session';
   import CompRender from './comp-render';
   import type { VisualEditorBlockData } from '@/visual-editor/visual-editor.utils';
 
@@ -100,26 +102,37 @@
 
   .inner-draggable {
     position: relative;
+    width: 100%;
+  }
+
+  /* 空插槽本身要有高度，::after 是绝对定位，撑不开投放区域。 */
+  .inner-draggable.slot {
+    min-height: 96px;
   }
 
   .inner-draggable.slot::after {
     position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
-    left: 0;
+    inset: 0;
     display: flex;
-    height: auto;
-    min-height: 40px;
-    font-size: 12px;
-    color: #8591a2;
-    text-align: center;
-    background: rgba(246, 247, 249, 0.5);
-    content: attr(data-slot);
-    outline: 1px dashed #dedede;
-    outline-offset: -1px;
-    flex-direction: column;
+    align-items: center;
     justify-content: center;
+    padding: 8px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: #4b5563;
+    text-align: center;
+    white-space: pre-line;
+    pointer-events: none;
+    background: rgba(64, 158, 255, 0.06);
+    content: attr(data-slot);
+    outline: 1px dashed #b7c3d0;
+    outline-offset: -1px;
+  }
+
+  .inner-draggable.slot.isDrag::after {
+    color: #1677ff;
+    background: rgba(64, 158, 255, 0.18);
+    outline: 2px dashed #409eff;
   }
 
   .list-group-item {

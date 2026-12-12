@@ -1,142 +1,127 @@
-import { resolve } from 'path';
-import { ConfigEnv, loadEnv, UserConfig } from 'vite';
+import { resolve } from 'node:path';
+import { defineConfig, loadEnv, type ConfigEnv, lazyPlugins } from 'vite-plus';
 import vue from '@vitejs/plugin-vue';
 import vueJsx from '@vitejs/plugin-vue-jsx';
-import legacy from '@vitejs/plugin-legacy';
 import { ElementPlusResolver, VantResolver } from 'unplugin-vue-components/resolvers';
 import AutoImport from 'unplugin-auto-import/vite';
 import Components from 'unplugin-vue-components/vite';
-import WindiCSS from 'vite-plugin-windicss';
-import checker from 'vite-plugin-checker';
-import DefineOptions from 'unplugin-vue-define-options/vite';
+import UnoCSS from 'unocss/vite';
+import { lowcodePreviewPlugin } from './vite/lowcode-preview';
 
-const CWD = process.cwd();
+// https://vite.dev/config/
+export default ({ mode }: ConfigEnv) => {
+  const env = loadEnv(mode, process.cwd());
+  const dropConsole = env.VITE_DROP_CONSOLE === 'true';
 
-const prefix = `monaco-editor/esm/vs`;
-
-// https://cn.vitejs.dev/config/
-export default ({ mode }: ConfigEnv): UserConfig => {
-  // 环境变量
-  const { VITE_BASE_URL } = loadEnv(mode, CWD);
-  return {
-    base: VITE_BASE_URL, // 设置打包路径
-    css: {
-      modules: {
-        localsConvention: 'camelCase', // 默认只支持驼峰，修改为同时支持横线和驼峰
-      },
-      preprocessorOptions: {
-        scss: {
-          charset: false,
-        },
-        less: {
-          charset: false,
-        },
-      },
-      // TODO 构建包含@charset问题 https://github.com/vitejs/vite/issues/5833
-      // charset: false,
-      postcss: {
-        plugins: [
-          {
-            postcssPlugin: 'internal:charset-removal',
-            AtRule: {
-              charset: (atRule) => {
-                if (atRule.name === 'charset') {
-                  atRule.remove();
-                }
-              },
-            },
-          },
-        ],
-      },
-    },
-    plugins: [
-      vue(),
-      vueJsx(),
-      WindiCSS(),
-      // https://github.com/sxzz/unplugin-vue-define-options
-      DefineOptions(),
-      legacy({
-        targets: ['defaults', 'not IE 11'],
-      }),
-      // https://github.com/antfu/unplugin-auto-import#readme
-      AutoImport({
-        include: [
-          /\.[tj]sx?$/, // .ts, .tsx, .js, .jsx
-          /\.vue$/,
-          /\.vue\?vue/, // .vue
-          /\.md$/, // .md
-        ],
-        dts: true,
-        imports: ['vue', 'vue-router'],
-      }),
-      Components({
-        dts: true,
-        resolvers: [ElementPlusResolver(), VantResolver()],
-      }),
-      // https://github.com/fi3ework/vite-plugin-checker
-      checker({
-        typescript: true,
-        // vueTsc: true,
-        eslint: {
-          lintCommand: 'eslint "./src/**/*.{.vue,ts,tsx}"', // for example, lint .ts & .tsx
-        },
-      }),
-    ],
-    resolve: {
-      alias: [
+  return defineConfig({
+    lint: {
+      ignorePatterns: ['dist/**', 'public/**', 'auto-imports.d.ts', 'components.d.ts'],
+      jsPlugins: [{ name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' }],
+      rules: { 'vite-plus/prefer-vite-plus-imports': 'error' },
+      options: { typeAware: true, typeCheck: true },
+      overrides: [
         {
-          find: '@',
-          replacement: resolve(__dirname, './src'),
+          files: ['src/visual-editor/hooks/useSandbox.ts'],
+          rules: { 'typescript/no-implied-eval': 'off' },
         },
       ],
     },
-    build: {
-      cssCodeSplit: true, // 如果设置为false，整个项目中的所有 CSS 将被提取到一个 CSS 文件中
-      sourcemap: false, // 构建后是否生成 source map 文件。如果为 true，将会创建一个独立的 source map 文件
-      target: 'modules', // 设置最终构建的浏览器兼容目标。默认值是一个 Vite 特有的值——'modules'  还可设置为 'es2015' 'es2016'等
-      chunkSizeWarningLimit: 550, // 单位kb  打包后文件大小警告的限制 (文件大于此此值会出现警告)
-      assetsInlineLimit: 4096, // 单位字节（1024等于1kb） 小于此阈值的导入或引用资源将内联为 base64 编码，以避免额外的 http 请求。设置为 0 可以完全禁用此项。
-      minify: 'terser', // 'terser' 相对较慢，但大多数情况下构建后的文件体积更小。'esbuild' 最小化混淆更快但构建后的文件相对更大。
-      terserOptions: {
-        compress: {
-          drop_console: true, // 生产环境去除console
-          drop_debugger: true, // 生产环境去除debugger
-        },
+    fmt: {
+      printWidth: 100,
+      semi: true,
+      vueIndentScriptAndStyle: true,
+      singleQuote: true,
+      trailingComma: 'all',
+      proseWrap: 'never',
+      htmlWhitespaceSensitivity: 'strict',
+      sortPackageJson: false,
+      ignorePatterns: [
+        '/dist/*',
+        '.local',
+        '.output.js',
+        '/node_modules/**',
+        '**/*.svg',
+        '**/*.sh',
+        '/public/*',
+      ],
+    },
+    base: env.VITE_BASE_URL || '/',
+    plugins: lazyPlugins(() => [
+      vue(),
+      vueJsx(),
+      UnoCSS(),
+      lowcodePreviewPlugin(),
+      AutoImport({
+        dts: 'auto-imports.d.ts',
+        imports: ['vue', 'vue-router'],
+        vueTemplate: true,
+      }),
+      // 全量样式已在入口引入，解析器只负责按需引入组件，避免再走一遍 sass 主题编译。
+      Components({
+        dts: 'components.d.ts',
+        resolvers: [
+          ElementPlusResolver({ importStyle: false }),
+          VantResolver({ importStyle: false }),
+        ],
+      }),
+    ]),
+    resolve: {
+      alias: {
+        '@': resolve(import.meta.dirname, 'src'),
       },
-      rollupOptions: {
-        input: {
-          main: resolve(__dirname, 'index.html'),
-          preview: resolve(__dirname, 'preview/index.html'),
-        },
-        output: {
-          manualChunks: {
-            jsonWorker: [`${prefix}/language/json/json.worker`],
-            cssWorker: [`${prefix}/language/css/css.worker`],
-            htmlWorker: [`${prefix}/language/html/html.worker`],
-            tsWorker: [`${prefix}/language/typescript/ts.worker`],
-            editorWorker: [`${prefix}/editor/editor.worker`],
-          },
+    },
+    css: {
+      modules: {
+        localsConvention: 'camelCase',
+      },
+      preprocessorOptions: {
+        scss: {
+          silenceDeprecations: ['import'],
         },
       },
     },
-    optimizeDeps: {
-      include: ['@vueuse/core', 'element-plus', 'vant', 'lodash-es', 'vuedraggable'],
+    build: {
+      cssCodeSplit: true,
+      sourcemap: false,
+      chunkSizeWarningLimit: 1500,
+      rolldownOptions: {
+        input: {
+          main: resolve(import.meta.dirname, 'index.html'),
+          preview: resolve(import.meta.dirname, 'preview/index.html'),
+        },
+        output: dropConsole
+          ? {
+              minify: {
+                compress: {
+                  dropConsole: true,
+                  dropDebugger: true,
+                },
+              },
+            }
+          : {},
+      },
     },
     server: {
       host: '0.0.0.0',
-      port: 10086, // 设置服务启动端口号
-      open: false, // 设置服务启动时是否自动打开浏览器
-      cors: true, // 允许跨域
-
-      // 设置代理，根据项目实际情况配置
+      port: 10086,
+      open: false,
+      cors: true,
       proxy: {
         '/api': {
           target: 'https://nest-api.buqiyuan.site/api/admin/',
           changeOrigin: true,
           secure: false,
-          rewrite: (path) => path.replace('/api/', '/'),
+          rewrite: (path) => path.replace(/^\/api\//, '/'),
         },
       },
     },
-  };
+    preview: {
+      host: '0.0.0.0',
+      port: 4173,
+    },
+    test: {
+      environment: 'node',
+      include: ['tests/**/*.spec.ts'],
+    },
+  });
 };
